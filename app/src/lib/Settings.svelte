@@ -66,8 +66,20 @@
 			let p = await s.checkPermissions();
 			if (p !== 'granted') p = await s.requestPermissions();
 			if (p !== 'granted') { [syncError, pasting] = ['KW may not use the camera. Allow it in the Android settings, or paste the code.', true]; return; }
-			await pair((await s.scan({ formats: [s.Format.QRCode] })).content);
-		} catch (e) { if (!/cancel/i.test(String(e))) syncError = String(e); }
+			document.documentElement.dataset.scan = '';
+			// Back closes the camera, like a screen of its own.
+			history.pushState(null, '');
+			const closed = new Promise<null>((done) => addEventListener('popstate', () => done(null), { once: true }));
+			const found = await Promise.race([closed, s.scan({ windowed: true, formats: [s.Format.QRCode] })]);
+			if (found) history.back();
+			else await s.cancel();
+			delete document.documentElement.dataset.scan;
+			if (found) await pair(found.content);
+		} catch (e) {
+			if ('scan' in document.documentElement.dataset) history.back();
+			delete document.documentElement.dataset.scan;
+			syncError = String(e);
+		}
 	}
 	async function copy() {
 		await navigator.clipboard.writeText(code!.link).then(() => kw.say('Code copied'), () => kw.say('The code could not be copied', { bad: true }));
@@ -107,6 +119,8 @@
 		} catch (e) { aiError = String(e); }
 	}
 </script>
+
+<div class="scan"><p>Point the camera at the code on your PC</p><button class="btn" onclick={() => history.back()}>Cancel</button></div>
 
 <h1>Settings</h1>
 
@@ -185,6 +199,11 @@
 </section>
 
 <style>
+	/* While the camera runs, the page is a window to it and only this shows. */
+	.scan { display: none; }
+	:global(html[data-scan]), :global(html[data-scan] *) { background: transparent !important; border-color: transparent !important; visibility: hidden; }
+	:global(html[data-scan]) .scan { display: grid; position: fixed; inset: auto 16px calc(24px + var(--bottom)); z-index: 1; justify-items: center; gap: 16px; visibility: visible; }
+	:global(html[data-scan]) .scan > * { visibility: visible; background: var(--paper) !important; padding: 12px 16px; border-radius: 12px; }
 	section { display: grid; gap: 12px; padding: 28px 0; border-bottom: 1px solid var(--line); }
 	section:last-of-type { border: 0; }
 	h1 + section { padding-top: 24px; }
