@@ -1,14 +1,15 @@
 <script lang="ts">
 	import { ArrowLeft, Pin, RotateCcw, Trash2, X } from '@lucide/svelte';
-	import { onDestroy, onMount, tick } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { api, type Note } from './api';
 	import { kw } from './kw.svelte';
 	import { Saver, type Fields, type SaveState } from './saver';
+	import type Text from './Text.svelte';
 	import Tick from './Tick.svelte';
 
 	const start = kw.route.note!;
-	const blank: Fields = { title: '', body: '', label_id: kw.label(kw.route.label)?.id ?? '', due: '', done: false, pinned: false };
-	const from = (n: Note): Fields => ({ title: n.title, body: n.body, label_id: n.label_id ?? '', due: n.due ?? '', done: n.done, pinned: n.pinned });
+	const blank: Fields = { title: '', body: '', rich: '', label_id: kw.label(kw.route.label)?.id ?? '', due: '', done: false, pinned: false };
+	const from = (n: Note): Fields => ({ title: n.title, body: n.rich ? '' : n.body, rich: n.rich, label_id: n.label_id ?? '', due: n.due ?? '', done: n.done, pinned: n.pinned });
 
 	let f = $state<Fields>({ ...blank });
 	let status = $state<SaveState>('saved');
@@ -17,7 +18,9 @@
 	let deleted = $state(false);
 	let ready = $state(start === 'new');
 	let titleBox = $state<HTMLInputElement>();
-	let bodyBox = $state<HTMLTextAreaElement>();
+	let text = $state<Text>();
+	/** The text without its format, in case that this version cannot read the format. */
+	let plain = $state('');
 	let saver = make(start === 'new' ? null : start, blank);
 	const label = $derived(kw.label(f.label_id));
 
@@ -43,13 +46,10 @@
 		if (!n) return;
 		deleted = n.deleted;
 		if (!saver.refresh(from(n))) return;
-		// Setting the same text again would move the cursor to the end.
-		if (f.body !== n.body && bodyBox) {
-			const at = bodyBox.selectionStart;
-			f = { ...saver.fields };
-			await tick();
-			if (document.activeElement === bodyBox) bodyBox.setSelectionRange(at, at);
-		} else f = { ...saver.fields };
+		const other = f.body !== saver.fields.body || f.rich !== saver.fields.rich;
+		f = { ...saver.fields };
+		// Setting the same text again would move the cursor.
+		if (other) text?.show(f, n.body);
 	}
 
 	onMount(async () => {
@@ -60,6 +60,7 @@
 		if (!n) return (gone = true);
 		saver = make(n.id, from(n));
 		f = from(n);
+		plain = n.body;
 		deleted = n.deleted;
 		ready = true;
 	});
@@ -83,11 +84,15 @@
 		Object.assign(f, part);
 		saver.change(part);
 	};
+	/** Enter came before the editor was loaded. */
+	let early = false;
+	$effect(() => { if (text && early) { early = false; text.focus(); } });
 	function enter(e: KeyboardEvent) {
 		// Enter also confirms a word in Japanese and other input methods.
 		if (e.key !== 'Enter' || e.isComposing) return;
 		e.preventDefault();
-		bodyBox?.focus();
+		if (text) text.focus();
+		else early = true;
 	}
 	async function remove() {
 		await saver.flush();
@@ -132,7 +137,9 @@
 			<input bind:this={titleBox} value={f.title} oninput={(e) => set({ title: e.currentTarget.value })} onkeydown={enter} maxlength="500" placeholder="Title" aria-label="Title" readonly={deleted} enterkeyhint="next" autocapitalize="sentences" />
 		</div>
 		{#if status === 'failed' && error}<p class="missing error small">{error}</p>{/if}
-		<textarea bind:this={bodyBox} value={f.body} oninput={(e) => set({ body: e.currentTarget.value })} placeholder="Write here" aria-label="Text" readonly={deleted} autocapitalize="sentences"></textarea>
+		{#await import('./Text.svelte') then { default: Text }}
+			<Text bind:this={text} start={{ body: f.body, rich: f.rich }} fallback={plain} readonly={deleted} onchange={set} />
+		{/await}
 	{/if}
 </section>
 
@@ -155,8 +162,7 @@
 	.due:focus-within { outline: 2px solid var(--leaf-ink); }
 	.due input:focus-visible { outline: none; }
 	.title { display: flex; align-items: center; gap: 12px; padding: 8px var(--side) 4px; }
-	.title input { flex: 1; min-width: 0; border: 0; padding: 4px 0; background: none; outline: none; font-size: 24px; line-height: 1.3; font-weight: 600; }
-	textarea { flex: 1; min-height: 0; resize: none; border: 0; outline: none; background: none; padding: 8px var(--side) 48px; font-size: 16px; line-height: 1.65; tab-size: 4; }
+	.title input { flex: 1; min-width: 0; border: 0; padding: 4px 0; background: none; outline: none; font: 600 28px/1.25 var(--display); }
 	.missing { padding: 8px var(--side); }
 	@media (max-width: 760px) {
 		.editor { --side: 16px; }

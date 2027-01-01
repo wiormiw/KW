@@ -3,9 +3,9 @@
 //! The question gives up to four things: a label ("tasks"), a time ("2027", "next week"), a state ("done", "overdue")
 //! and a topic (all other words). The notes that fit are the answer. If a label has no note that fits, all its notes are.
 
-use crate::model::{Label, Note, days_in};
+use crate::model::{Label, Note, days_in, single};
 use crate::store::{Store, fts_query, note_from};
-use crate::{GOALS, KNOWLEDGE, Result, SLICE_OF_LIFE, TASK};
+use crate::Result;
 use serde::Serialize;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -33,20 +33,6 @@ list many me mine my need note notes of on or our please s should show so tell t
 where which who why will with write written wrote year month week due day \
 ada adalah aku apa apakah bagaimana berapa buat cari catatan dalam dan dari di gimana gua gue ingin itu ini kapan ke kita mana mau milik \
 punya saja saya semua siapa soal tahun bulan minggu hari tampilkan tentang tolong untuk yang";
-
-fn synonyms(id: &str) -> &'static [&'static str] {
-    match id {
-        TASK => &["task", "todo", "tugas", "pekerjaan"],
-        GOALS => &["goal", "tujuan", "target", "resolution", "resolusi"],
-        KNOWLEDGE => &["knowledge", "pengetahuan", "ilmu"],
-        SLICE_OF_LIFE => &["recehan", "receh"],
-        _ => &[],
-    }
-}
-
-fn single(word: &str) -> &str {
-    word.strip_suffix('s').filter(|w| w.chars().count() > 2 && !w.ends_with('s')).unwrap_or(word)
-}
 
 /// A calendar day as days since 1970-01-01 (Howard Hinnant's algorithm).
 fn to_days(y: i64, m: i64, d: i64) -> i64 {
@@ -168,17 +154,19 @@ pub fn find(store: &Store, question: &str, today: &str) -> Result<Answer> {
     let open = take_any(&["open", "unfinished", "pending", "undone", "outstanding", "remaining", "left", "belum"]) || overdue;
     let done = take_any(&["done", "finished", "completed", "selesai", "beres"]) && !open;
 
-    let label = store.labels()?.into_iter().find(|l| {
-        let name: Vec<String> = l.name.to_lowercase().split_whitespace().map(|w| single(w).to_owned()).collect();
-        if let Some(i) = words.windows(name.len().max(1)).position(|w| w.iter().map(|w| single(w)).eq(name.iter().map(String::as_str))) {
-            words.drain(i..i + name.len());
-            return true;
+    // The names first. Then a word can never take a question away from the label that is called so.
+    let labels = store.labels()?;
+    let mut take_term = |t: &String| {
+        let t: Vec<&str> = t.split(' ').collect();
+        let at = words.windows(t.len()).position(|w| w.iter().map(|w| single(w)).eq(t.iter().copied()));
+        if let Some(i) = at {
+            words.drain(i..i + t.len());
         }
-        let before = words.len();
-        // Both forms: the last letter of "tugas" is not a plural.
-        words.retain(|w| !synonyms(&l.id).iter().any(|s| *s == w || *s == single(w)));
-        words.len() != before
-    });
+        at.is_some()
+    };
+    let label = labels.iter().find(|l| l.terms().first().is_some_and(&mut take_term)).or_else(|| labels.iter().find(|l| l.terms().iter().any(&mut take_term))).cloned();
+    // "my tasks, my todo list": its other words are not a topic.
+    label.iter().flat_map(Label::terms).for_each(|t| while take_term(&t) {});
     let stop: Vec<&str> = STOP.split_whitespace().collect();
     words.retain(|w| !stop.contains(&w.as_str()));
 

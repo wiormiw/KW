@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Saver, type Fields } from '../src/lib/saver';
 
-const empty: Fields = { title: '', body: '', label_id: '', due: '', done: false, pinned: false };
+const empty: Fields = { title: '', body: '', rich: '', label_id: '', due: '', done: false, pinned: false };
 type Call = [string, string | null, object];
 
 function make(id: string | null = 'n1', start: Fields = empty) {
@@ -36,7 +36,7 @@ test('typing saves once, after a pause, with only the changed field and the text
 	t.s.change({ body: 'ab' });
 	expect(t.calls).toEqual([]);
 	await vi.runAllTimersAsync();
-	expect(t.calls).toEqual([['patch', 'n1', { body: 'ab', seen_body: 'old' }]]);
+	expect(t.calls).toEqual([['patch', 'n1', { body: 'ab', rich: '', seen_body: 'old', seen_rich: '' }]]);
 });
 
 test('a new note is created with the first real character, then patched', async () => {
@@ -85,7 +85,7 @@ test('a failed save keeps the text, says so, and works again later', async () =>
 	t.fail = false;
 	await t.s.flush();
 	expect(t.states.at(-1)).toBe('saved');
-	expect(t.calls.at(-1)).toEqual(['patch', 'n1', { body: 'precious', seen_body: '' }]);
+	expect(t.calls.at(-1)).toEqual(['patch', 'n1', { body: 'precious', rich: '', seen_body: '', seen_rich: '' }]);
 });
 
 test('a change from another device moves into a clean editor only', () => {
@@ -103,4 +103,17 @@ test('typing something and taking it back saves nothing', async () => {
 	t.s.change({ body: 'a' });
 	await vi.runAllTimersAsync();
 	expect(t.calls).toEqual([]);
+});
+
+test('the text and its format are always saved together', async () => {
+	const t = make('n1', { ...empty, body: 'milk' });
+	t.s.change({ body: '', rich: '{1}' });
+	await t.s.flush();
+	t.s.change({ rich: '{2}' });
+	await t.s.flush();
+	expect(t.calls.map((c) => c[2])).toEqual([
+		{ body: '', rich: '{1}', seen_body: 'milk', seen_rich: '' },
+		{ body: '', rich: '{2}', seen_body: '', seen_rich: '{1}' }
+	]);
+	expect(t.s.blank).toBe(false);
 });

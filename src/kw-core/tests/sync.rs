@@ -41,12 +41,15 @@ fn a_phone_and_a_pc_exchange_notes_over_tcp() {
     let mut desk = Store::open(&pc.path).unwrap();
     add(&mut phone, "from the phone");
     add(&mut desk, "from the pc");
+    phone.add_days(&[("2026-12-30".into(), String::new())]).unwrap();
+    desk.add_days(&[("2026-12-31".into(), String::new())]).unwrap();
     // Bigger than many Noise messages.
     desk.create_note(NoteDraft { title: "big".into(), body: "é".repeat(400_000), ..Default::default() }).unwrap();
     let r = sync::sync(&mut phone, &peer, "Phone").unwrap();
     assert_eq!((r.received, r.sent), (2, 1));
     assert_eq!(titles(&phone), titles(&desk));
     assert_eq!(titles(&phone).len(), 3);
+    assert_eq!(phone.days().unwrap(), desk.days().unwrap());
     let r = sync::sync(&mut phone, &peer, "Phone").unwrap();
     assert_eq!((r.received, r.sent), (0, 0));
     let peers = sync::peers(&desk).unwrap();

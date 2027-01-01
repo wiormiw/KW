@@ -72,9 +72,9 @@ fn every_text_survives_the_trip_through_excel() {
         add(&mut a, &format!("note {i}"), t, Some(KNOWLEDGE));
         if i < 12 { add(&mut a, t.trim(), "", None); }
     }
-    let odd = a.save_label(None, "a/b: [what]? * and a very long name", "", "#112233", true).unwrap();
-    let twin = a.save_label(None, "a-b- -what-- - and a very long name", "", "#112233", false).unwrap();
-    let history = a.save_label(None, "History", "", "#112233", false).unwrap();
+    let odd = a.save_label(None, "a/b: [what]? * and a very long name", "", "", "#112233", true).unwrap();
+    let twin = a.save_label(None, "a-b- -what-- - and a very long name", "", "", "#112233", false).unwrap();
+    let history = a.save_label(None, "History", "", "", "#112233", false).unwrap();
     for l in [&odd.id, &twin.id, &history.id] { add(&mut a, "odd", l, Some(l)); }
     let file = excel::export(&mut a, None).unwrap();
 

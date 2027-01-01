@@ -2,6 +2,7 @@
 	import { MessageCircleQuestionMark, NotebookText, Plus, RefreshCw, Settings, Tags, Trash2 } from '@lucide/svelte';
 	import { kw, type Route } from './kw.svelte';
 	import Leaf from './Leaf.svelte';
+	import Teacher from './Teacher.svelte';
 
 	const on = (r: Route) => (kw.route.place === r.place && (kw.route.label ?? '') === (r.label ?? '') ? 'page' : undefined);
 	const places = [
@@ -14,7 +15,7 @@
 
 <nav class="side" aria-label="KW">
 	<div class="head">
-		<span class="name">KW</span>
+		<span class="name"><Teacher size={30} />KW</span>
 		{#if kw.target}
 			<button class="icon" aria-label="Sync now" title={kw.syncError || 'Sync now'} disabled={kw.syncing} onclick={() => kw.sync(true)}><RefreshCw size={18} strokeWidth={1.5} /></button>
 		{/if}
@@ -45,19 +46,19 @@
 </nav>
 
 <nav class="bar" aria-label="KW">
-	<button aria-current={kw.route.place === 'notes' ? 'page' : undefined} onclick={() => kw.go({ place: 'notes' })}><NotebookText size={20} strokeWidth={1.5} />Notes</button>
+	<button aria-current={kw.route.place === 'notes' ? 'page' : undefined} onclick={() => kw.go({ place: 'notes' })}><span class="pill"><NotebookText size={22} strokeWidth={1.75} /></span>Notes</button>
 	{#each places as { place, text, Icon } (place)}
-		<button aria-current={on({ place })} onclick={() => kw.go({ place })}><Icon size={20} strokeWidth={1.5} />{text}</button>
+		<button aria-current={on({ place })} onclick={() => kw.go({ place })}><span class="pill"><Icon size={22} strokeWidth={1.75} /></span>{text}</button>
 	{/each}
 </nav>
 
 <style>
 	.side { display: flex; flex-direction: column; gap: 16px; padding: 16px 12px; background: var(--bg); border-right: 1px solid var(--line); overflow-y: auto; min-height: 0; }
 	.head { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding-left: 8px; }
-	.name { font-size: 18px; font-weight: 600; }
+	.name { display: inline-flex; align-items: center; gap: 8px; font: 600 22px/1 var(--display); }
 	.group { display: grid; gap: 2px; }
 	.last { margin-top: auto; }
-	.item { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 8px; border-radius: 8px; text-align: left; color: var(--ink-2); transition: background-color 140ms var(--ease); }
+	.item { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px; border-radius: 12px; text-align: left; color: var(--ink-2); transition: background-color 140ms var(--ease); }
 	.item:hover { background: var(--raised); color: var(--ink); }
 	.item[aria-current] { background: var(--leaf-wash); color: var(--ink); font-weight: 500; }
 	.mark { display: grid; place-items: center; width: 20px; flex: none; }
@@ -66,8 +67,11 @@
 	.bar { display: none; }
 	@media (max-width: 760px) {
 		.side { display: none; }
-		.bar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--bg); border-top: 1px solid var(--line); padding: 4px 4px calc(4px + var(--bottom)); }
-		.bar button { display: grid; justify-items: center; gap: 2px; padding: 6px 0; font-size: 12px; line-height: 16px; border-radius: 8px; color: var(--ink-2); }
-		.bar button[aria-current] { color: var(--leaf-ink); font-weight: 600; }
+		.bar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--paper); border-radius: 24px 24px 0 0; padding: 8px 4px calc(6px + var(--bottom)); }
+		.bar button { display: grid; justify-items: center; gap: 2px; padding: 0 0 4px; font: 500 12px/16px var(--display); border-radius: 12px; color: var(--ink-2); }
+		.pill { display: grid; place-items: center; width: 56px; height: 32px; border-radius: 16px; }
+		.bar button[aria-current] { color: var(--ink); }
+		.bar button[aria-current] .pill { background: var(--leaf); color: var(--on-leaf); animation: hop 320ms var(--ease); }
+		@keyframes hop { 40% { transform: translateY(-6px) scale(1.06); } }
 	}
 </style>

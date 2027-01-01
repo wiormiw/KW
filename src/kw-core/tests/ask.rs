@@ -5,7 +5,7 @@ use kw_core::{GOALS, KNOWLEDGE, TASK};
 const TODAY: &str = "2027-01-01"; // a Friday
 
 fn add(s: &mut Store, title: &str, body: &str, label: &str, due: Option<&str>) -> String {
-    s.create_note(NoteDraft { title: title.into(), body: body.into(), label_id: Some(label.into()), due: due.map(Into::into) }).unwrap().id
+    s.create_note(NoteDraft { title: title.into(), body: body.into(), label_id: Some(label.into()), due: due.map(Into::into), ..Default::default() }).unwrap().id
 }
 
 fn ask(s: &Store, q: &str) -> (Found, Vec<String>) {
@@ -92,7 +92,20 @@ fn nothing_is_nothing() {
 #[test]
 fn a_label_made_by_the_user_is_understood_too() {
     let mut s = store();
-    let l = s.save_label(None, "Recipes", "", "#112233", false).unwrap();
+    let l = s.save_label(None, "Recipes", "", "", "#112233", false).unwrap();
     add(&mut s, "Rendang", "", &l.id, None);
     assert_eq!(ask(&s, "show me a recipe").1, ["Rendang"]);
+}
+
+#[test]
+fn a_label_answers_to_the_words_that_the_user_gave_it() {
+    let mut s = store();
+    let l = s.save_label(None, "Recipes", "", "resep, things to cook", "#112233", false).unwrap();
+    add(&mut s, "Rendang", "", &l.id, None);
+    assert_eq!(ask(&s, "resep apa saja?").1, ["Rendang"]);
+    assert_eq!(ask(&s, "show me the things to cook").1, ["Rendang"]);
+    // Without its words, "tugas" is only a word in the text.
+    s.save_label(Some(TASK), "Errands", "", "", "#112233", true).unwrap();
+    assert_eq!(ask(&s, "tugas").0, Found::Nothing);
+    assert_eq!(ask(&s, "errands").0, Found::Match);
 }

@@ -3,7 +3,7 @@ use kw_core::ask::{self, Answer};
 use kw_core::excel::{self, Import, Plan};
 use kw_core::llm::{self, Provider};
 use kw_core::merge::Choice;
-use kw_core::store::{Count, Filter, NoteDraft, NoteRow, Patch, Store};
+use kw_core::store::{Count, Filter, Garden, NoteDraft, NoteRow, Patch, Store};
 use kw_core::sync::{self, Peer, Report};
 use kw_core::{Error, Label, Note};
 use serde::Serialize;
@@ -11,15 +11,16 @@ use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::{DialogExt, FilePath};
 use tauri_plugin_fs::{FsExt, OpenOptions};
 
+#[derive(Default)]
 pub struct Kw {
-    pub store: Mutex<Store>,
-    pub path: PathBuf,
+    /// The notes and their file. The page loads while the database opens, so its first question may come too early and waits.
+    pub opened: OnceLock<(Mutex<Store>, PathBuf)>,
     pub import: Mutex<Option<Import>>,
     /// The number of the newest question. An older answer stops when it changes.
     pub question: AtomicU64,
@@ -37,7 +38,7 @@ fn text(e: impl std::fmt::Display) -> String {
 impl Kw {
     /// A panic in one command must not block all the others. SQLite rolled its transaction back.
     pub fn store(&self) -> MutexGuard<'_, Store> {
-        self.store.lock().unwrap_or_else(PoisonError::into_inner)
+        self.opened.wait().0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
@@ -47,6 +48,7 @@ pub struct Overview {
     counts: Vec<Count>,
     provider: Option<Provider>,
     peers: Vec<PeerRow>,
+    garden: Garden,
     phone: bool,
 }
 
@@ -65,7 +67,7 @@ fn provider(store: &Store) -> Out<Option<Provider>> {
 }
 
 #[tauri::command(async)]
-pub fn overview(kw: State<Kw>) -> Out<Overview> {
+pub fn overview(kw: State<Kw>, today: &str) -> Out<Overview> {
     let s = kw.store();
     let row = |p: Peer| PeerRow { id: p.id, name: p.name, last_sync: p.last_sync, target: !p.hosts.is_empty() };
     Ok(Overview {
@@ -73,6 +75,7 @@ pub fn overview(kw: State<Kw>) -> Out<Overview> {
         counts: s.counts().map_err(text)?,
         provider: provider(&s)?,
         peers: sync::peers(&s).map_err(text)?.into_iter().map(row).collect(),
+        garden: s.garden(today).map_err(text)?,
         phone: cfg!(mobile),
     })
 }
@@ -108,8 +111,8 @@ pub fn empty_trash(kw: State<Kw>) -> Out<()> {
 }
 
 #[tauri::command(async)]
-pub fn save_label(kw: State<Kw>, id: Option<&str>, name: &str, description: &str, color: &str, checkable: bool) -> Out<Label> {
-    kw.store().save_label(id, name, description, color, checkable).map_err(text)
+pub fn save_label(kw: State<Kw>, id: Option<&str>, name: &str, description: &str, words: &str, color: &str, checkable: bool) -> Out<Label> {
+    kw.store().save_label(id, name, description, words, color, checkable).map_err(text)
 }
 
 #[tauri::command(async)]
@@ -147,6 +150,24 @@ pub async fn ask_provider(app: AppHandle, question: String, today: String, on_te
         let key = secret::get();
         llm::ask(&provider, key.as_deref(), &question, &notes, &today, &mut |t| kw.question.load(Ordering::SeqCst) == mine && on_text.send(t.to_owned()).is_ok()).map_err(text)?;
         Ok(used)
+    })
+    .await
+    .map_err(text)?
+}
+
+/// Returns false when the provider stopped before the end of the note.
+#[tauri::command]
+pub async fn write_note(app: AppHandle, request: String, today: String, on_text: Channel<String>) -> Out<bool> {
+    tauri::async_runtime::spawn_blocking(move || {
+        use tauri::Manager;
+        let kw = app.state::<Kw>();
+        let mine = kw.question.fetch_add(1, Ordering::SeqCst) + 1;
+        let (provider, labels) = {
+            let s = kw.store();
+            (provider(&s)?.ok_or("Add an AI provider in Settings first.")?, s.labels().map_err(text)?)
+        };
+        let key = secret::get();
+        llm::write_note(&provider, key.as_deref(), &request, &labels, &today, &mut |t| kw.question.load(Ordering::SeqCst) == mine && on_text.send(t.to_owned()).is_ok()).map_err(text)
     })
     .await
     .map_err(text)?
@@ -244,7 +265,7 @@ pub fn read_excel(app: AppHandle, kw: State<Kw>) -> Out<Option<Plan>> {
 pub fn apply_excel(kw: State<Kw>, choices: HashMap<String, Choice>, restore: bool) -> Out<()> {
     let import = kw.import.lock().unwrap_or_else(PoisonError::into_inner).take().ok_or("Choose the file again.")?;
     let mut store = kw.store();
-    store.backup(&kw.path.with_file_name("backups")).map_err(|e| format!("KW did not import the file, because the backup failed: {e}"))?;
+    store.backup(&kw.opened.wait().1.with_file_name("backups")).map_err(|e| format!("KW did not import the file, because the backup failed: {e}"))?;
     excel::apply(&mut store, import, &choices, restore).map_err(text)
 }
 
@@ -288,7 +309,7 @@ pub async fn sync_now(app: AppHandle, device: String) -> Out<Option<Report>> {
         let kw = app.state::<Kw>();
         let Ok(_one) = kw.syncing.try_lock() else { return Ok(None) };
         // Its own connection: the notes stay usable during a slow sync.
-        let mut store = Store::open(&kw.path).map_err(text)?;
+        let mut store = Store::open(&kw.opened.wait().1).map_err(text)?;
         let mut all = Report::default();
         for p in sync::peers(&store).map_err(text)?.iter().filter(|p| !p.hosts.is_empty()) {
             let r = sync::sync(&mut store, p, &device).map_err(|e: Error| e.to_string())?;

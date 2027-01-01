@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { ago, answerLine, dueWords, localDay } from '../src/lib/words';
+import { ago, answerLine, dueWords, localDay, cheer } from '../src/lib/words';
 
 test('a due date is said the way people say it', () => {
 	const t = '2027-01-01';
@@ -33,4 +33,19 @@ test('the answer says what was found and what was not', () => {
 	expect(answerLine({ found: 'wholelabel', label: 'Task', when: '2031', count: 4 })).toBe('Nothing in Task fits 2031, so here is everything in Task');
 	expect(answerLine({ found: 'wholelabel', label: 'Task', when: null, count: 4 })).toBe('Nothing in Task fits these words, so here is everything in Task');
 	expect(answerLine({ found: 'nothing', label: 'Task', when: '2031', count: 0 })).toBe('No notes fit this question');
+});
+
+test('the teacher only praises what happened', () => {
+	const day = (flowers = 0, wrote = flowers > 0) => ({ flowers, wrote });
+	const look = (today: ReturnType<typeof day>, more = {}) => cheer({ week: [...Array(6).fill(day()), today], streak: 0, total: 0, open: 0, today: '2027-01-01', hour: 10, ...more });
+	expect(look(day()).text).toContain('Write something');
+	expect(look(day(1)).mood).toBe('proud');
+	expect(look(day(3)).text).toMatch(/^3 /);
+	expect(look(day(), { hour: 23 }).mood).toBe('sleepy');
+	// A finished task late at night still gets its praise.
+	expect(look(day(1), { hour: 23 }).mood).toBe('proud');
+	for (const d of ['01', '02', '03']) {
+		expect(look(day(), { streak: 4, today: `2027-01-${d}` }).text).toMatch(/[45]/);
+		expect(look(day(0, true), { open: 1, streak: 1, today: `2027-01-${d}` }).text).toContain('1 task is open');
+	}
 });

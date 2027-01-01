@@ -11,7 +11,21 @@
 		"tauri": "tauri"
 	},
 	"devDependencies": {
+		"@fontsource-variable/arimo": "^6.0.2",
+		"@fontsource-variable/caveat": "^6.0.2",
+		"@fontsource-variable/eb-garamond": "^6.0.2",
 		"@fontsource-variable/figtree": "^6.0.1",
+		"@fontsource-variable/fredoka": "^6.0.1",
+		"@fontsource-variable/lora": "^6.0.2",
+		"@fontsource-variable/merriweather": "^6.0.2",
+		"@fontsource-variable/montserrat": "^6.0.2",
+		"@fontsource-variable/playfair-display": "^6.0.2",
+		"@fontsource-variable/roboto": "^6.0.1",
+		"@fontsource-variable/roboto-mono": "^6.0.1",
+		"@fontsource/comic-neue": "^6.0.0",
+		"@fontsource/cousine": "^6.0.2",
+		"@fontsource/pacifico": "^6.0.2",
+		"@fontsource/tinos": "^6.0.2",
 		"@lucide/svelte": "1.96.0",
 		"@sveltejs/vite-plugin-svelte": "^7.4.0",
 		"@tauri-apps/cli": "^2.13.1",
@@ -24,6 +38,15 @@
 	},
 	"dependencies": {
 		"@tauri-apps/api": "^2.13.0",
-		"@tauri-apps/plugin-barcode-scanner": "^2.5.3"
+		"@tauri-apps/plugin-barcode-scanner": "^2.5.3",
+		"@tauri-apps/plugin-opener": "^2.7.3",
+		"@tiptap/core": "^3.35.3",
+		"@tiptap/extension-list": "^3.35.3",
+		"@tiptap/extension-subscript": "^3.35.3",
+		"@tiptap/extension-superscript": "^3.35.3",
+		"@tiptap/extension-text-style": "^3.35.3",
+		"@tiptap/markdown": "3.35.3",
+		"@tiptap/pm": "^3.35.3",
+		"@tiptap/starter-kit": "^3.35.3"
 	}
 }

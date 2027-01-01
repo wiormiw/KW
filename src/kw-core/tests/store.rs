@@ -1,5 +1,5 @@
 use kw_core::store::{Filter, NoteDraft, Patch, Store, View};
-use kw_core::{Error, GOALS, KNOWLEDGE, TASK};
+use kw_core::{Error, GOALS, KNOWLEDGE, SLICE_OF_LIFE, TASK};
 
 fn store() -> Store {
     Store::memory().unwrap()
@@ -143,22 +143,68 @@ fn emptying_the_trash_removes_the_text_but_keeps_the_tombstone() {
 #[test]
 fn two_labels_cannot_have_the_same_name() {
     let mut s = store();
-    assert!(matches!(s.save_label(None, " task ", "", "#112233", false), Err(Error::Invalid(_))));
-    assert!(matches!(s.save_label(None, "", "", "#112233", false), Err(Error::Invalid(_))));
-    assert!(matches!(s.save_label(None, "Ideas", "", "red;", false), Err(Error::Invalid(_))));
+    assert!(matches!(s.save_label(None, " task ", "", "", "#112233", false), Err(Error::Invalid(_))));
+    assert!(matches!(s.save_label(None, "", "", "", "#112233", false), Err(Error::Invalid(_))));
+    assert!(matches!(s.save_label(None, "Ideas", "", "", "red;", false), Err(Error::Invalid(_))));
     // Its own name is fine.
-    s.save_label(Some(TASK), "TASK", "changed", "#112233", true).unwrap();
+    s.save_label(Some(TASK), "TASK", "changed", "", "#112233", true).unwrap();
 }
 
 #[test]
 fn deleting_a_label_moves_its_notes() {
     let mut s = store();
-    let n = s.create_note(draft("a", "", Some(GOALS))).unwrap();
-    s.delete_label(GOALS, Some(KNOWLEDGE)).unwrap();
-    assert_eq!(s.note(&n.id).unwrap().unwrap().label_id.as_deref(), Some(KNOWLEDGE));
-    assert_eq!(s.labels().unwrap().len(), 3);
-    s.delete_label(KNOWLEDGE, None).unwrap();
+    let [a, b] = ["Ideas", "Books"].map(|n| s.save_label(None, n, "", "", "#112233", false).unwrap().id);
+    let n = s.create_note(draft("a", "", Some(&a))).unwrap();
+    s.delete_label(&a, Some(&b)).unwrap();
+    assert_eq!(s.note(&n.id).unwrap().unwrap().label_id.as_deref(), Some(b.as_str()));
+    assert_eq!(s.labels().unwrap().len(), 5);
+    s.delete_label(&b, None).unwrap();
     assert_eq!(s.note(&n.id).unwrap().unwrap().label_id, None);
+}
+
+#[test]
+fn the_labels_that_come_with_kw_cannot_be_deleted() {
+    let mut s = store();
+    for id in [KNOWLEDGE, SLICE_OF_LIFE, TASK, GOALS] {
+        assert!(matches!(s.delete_label(id, None), Err(Error::Invalid(_))));
+    }
+    // Also not by a file or a device that says so.
+    let mut l = s.labels().unwrap().remove(0);
+    (l.deleted, l.parents, l.rev) = (true, vec![l.rev.clone()], "x".into());
+    s.merge(vec![l], vec![]).unwrap();
+    assert_eq!(s.labels().unwrap().len(), 4);
+}
+
+#[test]
+fn a_word_belongs_to_one_label_only() {
+    let mut s = store();
+    let words = |s: &Store, id: &str| s.labels().unwrap().into_iter().find(|l| l.id == id).unwrap().words;
+    let refused = |r: kw_core::Result<kw_core::Label>| matches!(r, Err(Error::Invalid(m)) if m.contains("Goals"));
+    // The worry of the owner: Slice of Life that answers to "goal". Also in capitals, as a plural, and as a name.
+    for w in ["goal", "GOALS", "receh, tujuan"] {
+        assert!(refused(s.save_label(Some(SLICE_OF_LIFE), "Slice of Life", "", w, "#112233", false)), "{w}");
+    }
+    assert!(refused(s.save_label(None, "Target", "", "", "#112233", false)));
+    s.save_label(Some(SLICE_OF_LIFE), "Slice of Life", "", " Diary,  to-do!, diary,, ", "#112233", false).unwrap();
+    assert_eq!(words(&s, SLICE_OF_LIFE), "diary, to do");
+    // A word that was given back is free again.
+    s.save_label(Some(GOALS), "Goals", "", "", "#112233", true).unwrap();
+    s.save_label(None, "Target", "", "tujuan", "#112233", false).unwrap();
+    assert!(matches!(s.save_label(None, "Long", "", &"a".repeat(301), "#112233", false), Err(Error::Invalid(_))));
+}
+
+#[test]
+fn an_old_label_gets_its_words_and_comes_back_if_it_was_deleted() {
+    let dir = std::env::temp_dir().join(format!("kw-{}", uuid::Uuid::now_v7()));
+    let path = dir.join("kw.db");
+    let fresh = Store::open(&path).unwrap().labels().unwrap();
+    let db = rusqlite::Connection::open(&path).unwrap();
+    db.execute_batch("DROP TABLE days; ALTER TABLE notes DROP COLUMN rich; ALTER TABLE labels DROP COLUMN words; UPDATE labels SET deleted=1 WHERE name='Task'; PRAGMA user_version=1;").unwrap();
+    drop(db);
+    // The same revisions too, so a new phone and an updated PC agree.
+    assert_eq!(Store::open(&path).unwrap().labels().unwrap(), fresh);
+    assert!(fresh.iter().any(|l| l.words.contains("tugas")));
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]

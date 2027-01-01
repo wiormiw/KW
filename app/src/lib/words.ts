@@ -33,3 +33,21 @@ export function answerLine(a: { found: 'match' | 'wholelabel' | 'nothing'; label
 	if (a.found === 'wholelabel') return `Nothing in ${a.label} fits ${a.when ?? 'these words'}, so here is everything in ${a.label}`;
 	return `${a.count} ${a.count === 1 ? 'note' : 'notes'}${a.label ? ` in ${a.label}` : ''}${a.when ? ` for ${a.when}` : ''}`;
 }
+
+type Look = { week: { flowers: number; wrote: boolean }[]; streak: number; total: number; open: number; today: string; hour: number };
+
+/** What the teacher says: always about what really happened, and another line on another day. */
+export function cheer({ week, streak, total, open, today, hour }: Look): { mood: 'happy' | 'proud' | 'sleepy'; text: string } {
+	const now = week.at(-1);
+	const pick = (...lines: string[]) => lines[Number(today.slice(-2)) % lines.length];
+	const tasks = `${open} ${open === 1 ? 'task is' : 'tasks are'} open`;
+	if (now?.flowers) {
+		return { mood: 'proud', text: now.flowers === 1 ? pick('One done today. Look, it bloomed', 'That one is off your mind now', 'A flower for you. You earned it') : pick(`${now.flowers} done today. What a bouquet`, `${now.flowers} flowers today. Show-off`, `${now.flowers} finished, and the day is not even over`) };
+	}
+	if (hour >= 23 || hour < 5) return { mood: 'sleepy', text: pick('It is late. One line, then sleep', 'Write it down and let it go until morning', 'Plants sleep at night too, you know') };
+	if (!streak && !total) return { mood: 'happy', text: 'Hi. Write something down, and your garden starts to grow' };
+	if (!now?.wrote && streak > 1) return { mood: 'happy', text: pick(`${streak} days in a row. One line today keeps it going`, `Day ${streak + 1} is waiting for a line from you`) };
+	if (!now?.wrote) return { mood: 'happy', text: pick('The soil is ready. What is on your mind?', 'Start small. One line counts', 'Good to see you. What did you learn?') };
+	if (open) return { mood: 'happy', text: pick(`${tasks}. Start with the smallest`, `${tasks}. Finish one and it blooms`, `${tasks}. Which one takes five minutes?`) };
+	return { mood: 'happy', text: streak > 1 ? pick(`${streak} days in a row. It shows`, `Day ${streak}. This is a habit now`) : pick('Nice, something is growing', 'That is today’s sprout') };
+}

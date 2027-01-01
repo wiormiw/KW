@@ -2,6 +2,14 @@
 
 "(Owner)" marks what the owner asked for. Everything else was the builder's call and is open to change.
 
+## What KW is for
+
+Simply notes the way the owner prefers them, designed for the owner's own devices: a KDE Plasma desktop and an Android phone. (Owner) So:
+
+- One person and two devices. There are no accounts, no sharing and no cloud.
+- It fits KDE and Android, and nothing is added to support other systems.
+- When taste and convention disagree, the owner's taste wins.
+
 ## The big ones
 
 | Decision | Why | What it costs |
@@ -20,6 +28,11 @@ It follows `PokemonInHome` where that fits: layers that depend in one direction,
 | `Domain`, `Application`, `Infrastructure` | modules of one crate, `src/kw-core`. One database and one user do not need three crates. |
 | `Api` | `app/src-tauri`, a thin layer of commands, and `src/kw-cli` |
 | `client/` and `mobile/` | `app/`, one client for both |
+
+## Labels
+
+- Four come with KW: Knowledge, Slice of Life, Task and Goals. They can get another name, color, description and words, but they cannot be deleted. (Owner) One that was deleted before comes back.
+- Labels that you make can be deleted. Their notes move to another label or stay without one. They are never deleted with the label.
 
 ## How a merge works
 
@@ -50,10 +63,35 @@ It follows `PokemonInHome` where that fits: layers that depend in one direction,
 ## Ask
 
 - It works without AI. It understands labels, years, months, "next week", "overdue", "done", and the same in Indonesian. This is plain code and search, not embeddings: the question is short, the notes are few, and it answers at once.
+- Each label has "other words", so "tugas" means Task. You can change them in Labels, and they sync. (Owner) A word belongs to one label only: KW refuses "goal" for Slice of Life while Goals has it, or Ask would have to guess. Names count before words.
 - When nothing fits, it shows all notes of the label and says that it does. (Owner)
-- A provider is optional and speaks the OpenAI format, so Ollama (local and free), OpenRouter, Gemini and Groq work. (Owner) Notes go out only when the button is pressed.
+- A provider is optional and speaks the OpenAI format, so Ollama (local and free), Claude, OpenRouter, Gemini and Groq work. (Owner) Notes go out only when the button is pressed.
 - The key goes into KWallet or the Android Keystore. (Owner: not in the app config.) If there is no password store, it stays in memory until KW closes, and KW says so.
 - A key never goes over plain `http://`, except to this device or the home network.
+
+## Write a note with AI
+
+- It writes new notes, such as a plan or a recipe. (Owner) It gets the request, the labels and the date, and never the other notes.
+- The answer is Markdown, which every model can write. KW turns it into a normal note with headings, steps and a checklist, and takes the title, label and due date from it. A table becomes a list, because notes have no tables.
+- It is told to state what it assumed, and to say so when a goal is unlikely or risky.
+- The note opens at once with "Undo". An answer that was stopped or cut off is not saved by itself.
+
+## Text with formats
+
+- The editor works like Google Docs: the same buttons, the same order, mostly the same keys. (Owner) It is Tiptap, on ProseMirror. It loads 1.5 seconds after the start, or at once when you open a note, so the list comes first.
+- Not there: pictures, tables, comments, pages, and work with others at the same time.
+- A note has its text two times: once plain, for search, Ask, Excel and the applet, and once with the format. The plain text is always made from the other one, in one place, in Rust.
+- The fonts are open ones inside the app, so a note looks the same on both devices. Arial, Times New Roman and Courier New are Arimo, Tinos and Cousine, which have the same widths.
+- Colors have names, not fixed values, so a red word is readable in both themes.
+- In Excel, the format is in a hidden sheet. If you change the text of a note there, that note loses its format, because KW cannot know where it belongs. The preview says so.
+- Sync has a new version with this. A KW from before does not sync with this one: it would drop the formats.
+
+## The garden
+
+- KW should be something that one wants to open. (Owner) So the first page has the teacher and the last seven days.
+- A day with something written has a sprout. Each finished note is a flower on the day it was finished first. Ticking it on and off does not make more.
+- She talks about what really happened, and does not scold. A day without a note is only bare soil.
+- The days sync between the devices, but are not in the Excel file.
 
 ## Android
 
@@ -64,11 +102,12 @@ It follows `PokemonInHome` where that fits: layers that depend in one direction,
 ## Look
 
 - The colors come from the sprites of Meganium in Gold, Silver and Crystal: leaf `#6BC618`, petal `#E76329` (Gold, Silver) in the light theme, and the magenta of Crystal in the dark theme, lighter so that it can be seen. (Owner: Meganium.)
-- Surfaces are almost grey. Green marks the action and the selection. The petals appear in one place only: a finished task opens as a flower.
+- It should be playful, most of all on the phone. (Owner) Notes are cards in the color of their label, buttons go down like keys, a finished task opens as a flower. Petals always mean "finished", never decoration.
+- Headlines are in Fredoka, which is round. Text stays in Figtree, which is easier to read.
 - The logo is a nerd teacher with a flower in her hair, at the chalkboard, in the same colors. (Owner) The source is `app/design/icon.svg`; `pnpm tauri icon design/icon.json` makes all sizes.
 - No image of a Pokémon is in the app.
-- Rules from `/hallmark`, `/impeccable` and `/unslop`: no dialogs for small things, undo in place of "are you sure?", one typeface, each control has all its states, both themes meet 4.5:1 for text.
+- Rules from `/hallmark`, `/impeccable` and `/unslop`: no dialogs for small things, undo in place of "are you sure?", each control has all its states, both themes meet 4.5:1 for text.
 
 ## Not built
 
-Markdown, pictures in notes, reminders, encryption of the database file, iOS and Windows. Nobody asked for them yet.
+Pictures and tables in notes, reminders, encryption of the database file, iOS and Windows. Nobody asked for them yet.

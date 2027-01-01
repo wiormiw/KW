@@ -52,3 +52,22 @@ fn a_key_never_goes_over_plain_http_to_another_machine() {
         assert_eq!(llm::check_url(url).is_ok(), ok, "{url}");
     }
 }
+
+#[test]
+fn a_note_is_asked_for_with_the_labels_and_without_the_other_notes() {
+    let (p, h) = provider("200 OK", "data: {\"choices\":[{\"delta\":{\"content\":\"Title: Omelette\"},\"finish_reason\":null}]}\n\ndata: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n");
+    let labels = kw_core::store::Store::memory().unwrap().labels().unwrap();
+    let mut all = String::new();
+    assert!(llm::write_note(&p, None, "a japanese omelette", &labels, "2027-01-01", &mut |t| { all.push_str(t); true }).unwrap());
+    assert_eq!(all, "Title: Omelette");
+    let request = h.join().unwrap();
+    for w in ["a japanese omelette", "2027-01-01", "Slice of Life", "Markdown"] {
+        assert!(request.contains(w), "{w}");
+    }
+}
+
+#[test]
+fn an_answer_that_was_cut_off_says_so() {
+    let (p, _h) = provider("200 OK", "data: {\"choices\":[{\"delta\":{\"content\":\"1. Beat\"},\"finish_reason\":\"length\"}]}\n\ndata: [DONE]\n\n");
+    assert!(!llm::write_note(&p, None, "x", &[], "2027-01-01", &mut |_| true).unwrap());
+}

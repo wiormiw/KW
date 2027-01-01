@@ -16,6 +16,8 @@ const CELL: usize = 32_767;
 const MAX_FILE: usize = 64 * 1024 * 1024;
 const LABELS: &str = "_kw";
 const DELETED: &str = "_kw_deleted";
+/// The formats, each in as many cells as it needs: the id, then the document.
+const RICH: &str = "_kw_format";
 const NO_LABEL: &str = "No label";
 /// Names that office programs give to a sheet. They say nothing about the notes.
 const PLAIN_SHEETS: [&str; 4] = ["no label", "notes", "sheet", "worksheet"];
@@ -165,8 +167,15 @@ pub fn export(store: &mut Store, only: Option<&[String]>) -> Result<Vec<u8>> {
     let sheet = book.add_worksheet().set_name(DELETED)?.set_hidden(true);
     for (r, n) in notes.iter().filter(|n| n.deleted && wanted(n.label_id.as_deref())).enumerate() {
         // Without its text: who reads the file must not find what was deleted.
-        let empty = Note { title: String::new(), body: String::new(), ..n.clone() };
+        let empty = Note { title: String::new(), body: String::new(), rich: String::new(), ..n.clone() };
         sheet.write_string(u32::try_from(r).unwrap_or(u32::MAX), 0, to_json(&empty)?)?;
+    }
+    let sheet = book.add_worksheet().set_name(RICH)?.set_hidden(true);
+    for (r, n) in (0u32..).zip(notes.iter().filter(|n| !n.deleted && !n.rich.is_empty() && wanted(n.label_id.as_deref()))) {
+        sheet.write_string(r, 0, &n.id)?;
+        for (c, part) in (1u16..).zip(cells(&n.rich)) {
+            sheet.write_string(r, c, part)?;
+        }
     }
     Ok(book.save_to_buffer()?)
 }
@@ -232,10 +241,14 @@ pub fn read(store: &Store, bytes: &[u8]) -> Result<Import> {
             }
         }
     }
+    let mut formats: HashMap<String, String> = HashMap::new();
+    if let Ok(range) = book.worksheet_range(RICH) {
+        formats.extend(range.rows().map(|row| (plain(row.first()), row.iter().skip(1).map(|c| plain(Some(c))).collect())));
+    }
     let known = store.labels()?;
     let mut seen = HashSet::new();
     for name in book.sheet_names() {
-        if name == LABELS || name == DELETED {
+        if [LABELS, DELETED, RICH].contains(&name.as_str()) {
             continue;
         }
         let Ok(range) = book.worksheet_range(&name) else {
@@ -261,6 +274,7 @@ pub fn read(store: &Store, bytes: &[u8]) -> Result<Import> {
                     id: id_from(&["label", &key]),
                     name: name.clone(),
                     description: "From an Excel file.".into(),
+                    words: String::new(),
                     color: "#5f8f3f".into(),
                     checkable: due.is_some() || done.is_some(),
                     position: 1000,
@@ -287,6 +301,7 @@ pub fn read(store: &Store, bytes: &[u8]) -> Result<Import> {
                 id: String::new(),
                 title: plain(at(title)),
                 body: text,
+                rich: String::new(),
                 label_id: label_id.clone(),
                 due: Some(plain(at(due)).trim().to_owned()).filter(|d| !d.is_empty()),
                 done: is_yes(at(done)),
@@ -307,9 +322,14 @@ pub fn read(store: &Store, bytes: &[u8]) -> Result<Import> {
             if let Some(m) = was {
                 n.id = m.id;
                 n.created_at = m.created_at;
+                n.rich = formats.remove(&n.id).unwrap_or_default();
+                let formatted = !n.rich.is_empty();
                 if let Err(e) = n.clean() {
                     import.problems.push(format!("Sheet \"{name}\", row {line} was skipped: {e}"));
                     continue;
+                }
+                if formatted && n.rich.is_empty() {
+                    import.problems.push(format!("Sheet \"{name}\", row {line}: the text was changed in the file, so this note loses its format."));
                 }
                 if n.content() == m.content {
                     (n.rev, n.parents, n.updated_at) = (m.rev, m.parents, m.updated_at);
@@ -382,14 +402,14 @@ pub fn apply(store: &mut Store, import: Import, choices: &HashMap<String, Choice
         let mine = get_note(&tx, &n.id)?;
         if n.deleted && let Some(m) = &mine {
             // The file has no text for deleted notes. Ours stays, so the trash can still show it.
-            (n.title, n.body) = (m.title.clone(), m.body.clone());
+            (n.title, n.body, n.rich) = (m.title.clone(), m.body.clone(), m.rich.clone());
         }
         let choice = choices.get(&n.id).copied().unwrap_or(Choice::Both);
         let what = merge_note(&tx, n.clone(), choice)?;
         if restore && what == Outcome::Older && !n.deleted && let Some(m) = mine.filter(|m| m.deleted) {
             let mut back = Note { deleted: false, updated_at: now(), parents: [vec![m.rev.clone()], m.parents.clone()].concat(), ..m };
             if back.is_blank() {
-                (back.title, back.body) = (n.title, n.body);
+                (back.title, back.body, back.rich) = (n.title, n.body, n.rich);
             }
             back.clean()?;
             back.rev = hash(&[&back.parents[0], &back.content()]);

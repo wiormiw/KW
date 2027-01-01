@@ -13,23 +13,27 @@ pub struct Store {
 pub struct NoteDraft {
     pub title: String,
     pub body: String,
+    /// If it is not empty, the body comes from it.
+    pub rich: String,
     pub label_id: Option<String>,
     pub due: Option<String>,
 }
 
 /// Only the fields that are present change. For `label_id` and `due`, an empty text removes the value.
-/// `seen_title` and `seen_body` are the texts that the editor started from.
+/// A body without `rich` is plain text and removes the format. `seen_title`, `seen_body` and `seen_rich` are the texts that the editor started from.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct Patch {
     pub title: Option<String>,
     pub body: Option<String>,
+    pub rich: Option<String>,
     pub label_id: Option<String>,
     pub due: Option<String>,
     pub done: Option<bool>,
     pub pinned: Option<bool>,
     pub seen_title: Option<String>,
     pub seen_body: Option<String>,
+    pub seen_rich: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Deserialize)]
@@ -74,6 +78,23 @@ pub struct Count {
     pub open: i64,
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct Day {
+    pub day: String,
+    pub wrote: bool,
+    /// Notes that were finished on this day.
+    pub flowers: u32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Garden {
+    /// Seven days. The last one is today.
+    pub week: Vec<Day>,
+    /// Days in a row with something written or finished. Today may still be empty.
+    pub streak: u32,
+    pub total: u32,
+}
+
 /// Where the desktop app, the `kw` command and the sync service keep the notes. `KW_DATA` changes it, for tests.
 pub fn desktop_dir() -> PathBuf {
     let var = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
@@ -101,6 +122,7 @@ pub(crate) fn note_from(r: &Row) -> rusqlite::Result<Note> {
         id: r.get("id")?,
         title: r.get("title")?,
         body: r.get("body")?,
+        rich: r.get("rich")?,
         label_id: r.get("label_id")?,
         due: r.get("due")?,
         done: r.get("done")?,
@@ -118,6 +140,7 @@ pub(crate) fn label_from(r: &Row) -> rusqlite::Result<Label> {
         id: r.get("id")?,
         name: r.get("name")?,
         description: r.get("description")?,
+        words: r.get("words")?,
         color: r.get("color")?,
         checkable: r.get("checkable")?,
         position: r.get("position")?,
@@ -130,13 +153,13 @@ pub(crate) fn label_from(r: &Row) -> rusqlite::Result<Label> {
 
 pub(crate) fn put_label(db: &Connection, l: &Label, shared: bool) -> Result<()> {
     db.prepare_cached(
-        "INSERT INTO labels(id,name,description,color,checkable,position,deleted,updated_at,rev,parents,shared)
-         VALUES (:id,:name,:description,:color,:checkable,:position,:deleted,:updated_at,:rev,:parents,:shared)
-         ON CONFLICT(id) DO UPDATE SET name=:name,description=:description,color=:color,checkable=:checkable,position=:position,
+        "INSERT INTO labels(id,name,description,words,color,checkable,position,deleted,updated_at,rev,parents,shared)
+         VALUES (:id,:name,:description,:words,:color,:checkable,:position,:deleted,:updated_at,:rev,:parents,:shared)
+         ON CONFLICT(id) DO UPDATE SET name=:name,description=:description,words=:words,color=:color,checkable=:checkable,position=:position,
            deleted=:deleted,updated_at=:updated_at,rev=:rev,parents=:parents,shared=:shared",
     )?
     .execute(named_params! {
-        ":id": l.id, ":name": l.name, ":description": l.description, ":color": l.color, ":checkable": l.checkable, ":position": l.position,
+        ":id": l.id, ":name": l.name, ":description": l.description, ":words": l.words, ":color": l.color, ":checkable": l.checkable, ":position": l.position,
         ":deleted": l.deleted, ":updated_at": l.updated_at, ":rev": l.rev, ":parents": json(&l.parents), ":shared": shared,
     })?;
     Ok(())
@@ -145,13 +168,13 @@ pub(crate) fn put_label(db: &Connection, l: &Label, shared: bool) -> Result<()> 
 pub(crate) fn put_note(db: &Connection, n: &Note, shared: bool, base: Option<&Note>) -> Result<()> {
     let base = base.map(|b| serde_json::to_string(b).map_err(|e| Error::Invalid(e.to_string()))).transpose()?;
     db.prepare_cached(
-        "INSERT INTO notes(id,title,body,label_id,due,done,pinned,deleted,created_at,updated_at,rev,parents,shared,base)
-         VALUES (:id,:title,:body,:label_id,:due,:done,:pinned,:deleted,:created_at,:updated_at,:rev,:parents,:shared,:base)
-         ON CONFLICT(id) DO UPDATE SET title=:title,body=:body,label_id=:label_id,due=:due,done=:done,pinned=:pinned,deleted=:deleted,
+        "INSERT INTO notes(id,title,body,rich,label_id,due,done,pinned,deleted,created_at,updated_at,rev,parents,shared,base)
+         VALUES (:id,:title,:body,:rich,:label_id,:due,:done,:pinned,:deleted,:created_at,:updated_at,:rev,:parents,:shared,:base)
+         ON CONFLICT(id) DO UPDATE SET title=:title,body=:body,rich=:rich,label_id=:label_id,due=:due,done=:done,pinned=:pinned,deleted=:deleted,
            created_at=:created_at,updated_at=:updated_at,rev=:rev,parents=:parents,shared=:shared,base=:base",
     )?
     .execute(named_params! {
-        ":id": n.id, ":title": n.title, ":body": n.body, ":label_id": n.label_id, ":due": n.due, ":done": n.done, ":pinned": n.pinned,
+        ":id": n.id, ":title": n.title, ":body": n.body, ":rich": n.rich, ":label_id": n.label_id, ":due": n.due, ":done": n.done, ":pinned": n.pinned,
         ":deleted": n.deleted, ":created_at": n.created_at, ":updated_at": n.updated_at, ":rev": n.rev, ":parents": json(&n.parents),
         ":shared": shared, ":base": base,
     })?;
@@ -178,6 +201,7 @@ pub(crate) fn seed(db: &Connection) -> Result<()> {
             id: id.into(),
             name: name.into(),
             description: description.into(),
+            words: String::new(),
             color: color.into(),
             checkable,
             position: i as i64,
@@ -210,6 +234,11 @@ fn change_note(db: &Connection, old: &Note, mut new: Note) -> Result<Note> {
     new.rev = hash(&[new.parents.first().map_or("", |p| p), &new.content()]);
     new.clean()?;
     put_note(db, &new, false, base.as_ref())?;
+    if new.done && !old.done {
+        grow(db, &new.id)?;
+    } else if !new.same_text(old) {
+        grow(db, "")?;
+    }
     Ok(new)
 }
 
@@ -228,6 +257,20 @@ fn change_label(db: &Connection, old: &Label, mut new: Label) -> Result<Label> {
     Ok(new)
 }
 
+/// A word may belong to one label only, or Ask would have to guess. `had` are the words that this label had before:
+/// a clash that came from another device must not block a change of the color.
+fn check_terms(db: &Connection, l: &Label, had: &[String]) -> Result<()> {
+    let mut q = db.prepare_cached("SELECT * FROM labels WHERE deleted=0 AND id<>?1")?;
+    for other in q.query_map([&l.id], label_from)? {
+        let other = other?;
+        let theirs = other.terms();
+        if let Some(t) = l.terms().iter().find(|t| !had.contains(t) && theirs.contains(t)) {
+            return invalid(format!("“{t}” already belongs to the label {}. A word can only have one label.", other.name));
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn insert_note(db: &Connection, mut n: Note) -> Result<Note> {
     n.clean()?;
     if n.is_blank() {
@@ -235,7 +278,13 @@ pub(crate) fn insert_note(db: &Connection, mut n: Note) -> Result<Note> {
     }
     n.rev = hash(&["", &n.content()]);
     put_note(db, &n, false, None)?;
+    grow(db, "")?;
     Ok(n)
+}
+
+fn grow(db: &Connection, note: &str) -> Result<()> {
+    db.prepare_cached("INSERT OR IGNORE INTO days VALUES (date('now','localtime'), ?1)")?.execute([note])?;
+    Ok(())
 }
 
 /// Each word must be the start of a word in the note. Quotes turn the operators of FTS5 into plain text.
@@ -279,6 +328,45 @@ impl Store {
         Ok(())
     }
 
+    // ---- the garden
+
+    /// In the time zone of this device.
+    pub fn today(&self) -> Result<String> {
+        Ok(self.db.query_row("SELECT date('now','localtime')", [], |r| r.get(0))?)
+    }
+
+    pub fn days(&self) -> Result<Vec<(String, String)>> {
+        let mut q = self.db.prepare("SELECT day, note FROM days ORDER BY day, note")?;
+        Ok(q.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub fn add_days(&self, rows: &[(String, String)]) -> Result<()> {
+        let tx = self.db.unchecked_transaction()?;
+        for (day, note) in rows {
+            if crate::model::is_date(day) && (note.is_empty() || uuid::Uuid::try_parse(note).is_ok()) {
+                tx.prepare_cached("INSERT OR IGNORE INTO days VALUES (?1, ?2)")?.execute([day, note])?;
+            }
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    pub fn garden(&self, today: &str) -> Result<Garden> {
+        // A note blooms once, on the first day that it was finished, and not while it is open again.
+        let bloom = "SELECT MIN(day) AS day FROM days JOIN notes ON notes.id=note WHERE notes.done=1 GROUP BY note";
+        let mut q = self.db.prepare(&format!(
+            "WITH RECURSIVE w(i) AS (SELECT 6 UNION ALL SELECT i-1 FROM w WHERE i>0), d AS (SELECT date(?1, '-'||i||' days') AS day FROM w), b AS ({bloom})
+             SELECT d.day, EXISTS(SELECT 1 FROM days WHERE days.day=d.day), (SELECT COUNT(*) FROM b WHERE b.day=d.day) FROM d ORDER BY d.day"
+        ))?;
+        let week = q.query_map([today], |r| Ok(Day { day: r.get(0)?, wrote: r.get(1)?, flowers: r.get(2)? }))?.collect::<rusqlite::Result<_>>()?;
+        let total = self.db.query_row(&format!("SELECT COUNT(*) FROM ({bloom})"), [], |r| r.get(0))?;
+        let mut q = self.db.prepare("SELECT DISTINCT CAST(julianday(?1)-julianday(day) AS INTEGER) AS back FROM days WHERE day<=?1 ORDER BY back")?;
+        let back: Vec<i64> = q.query_map([today], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+        let start = back.first().copied().filter(|b| *b <= 1).unwrap_or(0);
+        let streak = (start..).zip(&back).take_while(|(want, is)| want == *is).count() as u32;
+        Ok(Garden { week, streak, total })
+    }
+
     // ---- labels
 
     pub fn labels(&self) -> Result<Vec<Label>> {
@@ -286,7 +374,7 @@ impl Store {
         Ok(q.query_map([], label_from)?.collect::<rusqlite::Result<_>>()?)
     }
 
-    pub fn save_label(&mut self, id: Option<&str>, name: &str, description: &str, color: &str, checkable: bool) -> Result<Label> {
+    pub fn save_label(&mut self, id: Option<&str>, name: &str, description: &str, words: &str, color: &str, checkable: bool) -> Result<Label> {
         let tx = self.db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         // Compared here, not in SQL: SQLite only knows the case of ASCII letters.
         let wanted = name.trim().to_lowercase();
@@ -301,14 +389,17 @@ impl Store {
         let saved = match id {
             Some(id) => {
                 let old = get_label(&tx, id)?.filter(|l| !l.deleted).ok_or(Error::NotFound)?;
-                let new = Label { name: name.into(), description: description.into(), color: color.into(), checkable, ..old.clone() };
-                change_label(&tx, &old, new)?
+                let new = Label { name: name.into(), description: description.into(), words: words.into(), color: color.into(), checkable, ..old.clone() };
+                let new = change_label(&tx, &old, new)?;
+                check_terms(&tx, &new, &old.terms())?;
+                new
             }
             None => {
                 let mut l = Label {
                     id: new_id(),
                     name: name.into(),
                     description: description.into(),
+                    words: words.into(),
                     color: color.into(),
                     checkable,
                     position: tx.query_row("SELECT COALESCE(MAX(position),-1)+1 FROM labels WHERE deleted=0", [], |r| r.get(0))?,
@@ -318,6 +409,7 @@ impl Store {
                     parents: vec![],
                 };
                 l.clean()?;
+                check_terms(&tx, &l, &[])?;
                 l.rev = hash(&["", &l.content()]);
                 put_label(&tx, &l, false)?;
                 l
@@ -341,6 +433,9 @@ impl Store {
 
     /// The notes move to another label, or stay without one. They are never deleted with the label.
     pub fn delete_label(&mut self, id: &str, move_to: Option<&str>) -> Result<()> {
+        if crate::BUILT_IN.contains(&id) {
+            return invalid("This label comes with KW and cannot be deleted. You can change its name, color and words.");
+        }
         let tx = self.db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         let old = get_label(&tx, id)?.filter(|l| !l.deleted).ok_or(Error::NotFound)?;
         if let Some(to) = move_to
@@ -368,23 +463,23 @@ impl Store {
 
     pub fn create_note(&mut self, d: NoteDraft) -> Result<Note> {
         let at = now();
-        insert_note(
-            &self.db,
-            Note {
-                id: new_id(),
-                title: d.title,
-                body: d.body,
-                label_id: d.label_id.filter(|l| !l.is_empty()),
-                due: d.due.filter(|l| !l.is_empty()),
-                done: false,
-                pinned: false,
-                deleted: false,
-                created_at: at,
-                updated_at: at,
-                rev: String::new(),
-                parents: vec![],
-            },
-        )
+        let mut n = Note {
+            id: new_id(),
+            title: d.title,
+            body: String::new(),
+            rich: String::new(),
+            label_id: d.label_id.filter(|l| !l.is_empty()),
+            due: d.due.filter(|l| !l.is_empty()),
+            done: false,
+            pinned: false,
+            deleted: false,
+            created_at: at,
+            updated_at: at,
+            rev: String::new(),
+            parents: vec![],
+        };
+        n.set_text(d.body, d.rich)?;
+        insert_note(&self.db, n)
     }
 
     pub fn patch_note(&mut self, id: &str, p: Patch) -> Result<Note> {
@@ -394,8 +489,8 @@ impl Store {
         if let Some(v) = p.title {
             new.title = v;
         }
-        if let Some(v) = p.body {
-            new.body = v;
+        if p.body.is_some() || p.rich.is_some() {
+            new.set_text(p.body.unwrap_or_default(), p.rich.unwrap_or_default())?;
         }
         if let Some(v) = p.label_id {
             new.label_id = Some(v).filter(|v| !v.is_empty());
@@ -406,8 +501,13 @@ impl Store {
         new.done = p.done.unwrap_or(new.done);
         new.pinned = p.pinned.unwrap_or(new.pinned);
         new.clean()?;
-        let changed_under = |seen: &Option<String>, was: &str, is: &str| seen.as_ref().is_some_and(|s| s != was) && was != is;
-        if changed_under(&p.seen_title, &old.title, &new.title) || changed_under(&p.seen_body, &old.body, &new.body) {
+        let changed_under = |seen: Option<&str>, was: &str, is: &str| seen.is_some_and(|s| s != was) && was != is;
+        // The editor knows a formatted note only by its format.
+        fn shown<'a>(body: &'a str, rich: &'a str) -> &'a str {
+            if rich.is_empty() { body } else { rich }
+        }
+        let seen = p.seen_body.as_deref().map(|b| shown(b, p.seen_rich.as_deref().unwrap_or_default()));
+        if changed_under(p.seen_title.as_deref(), &old.title, &new.title) || changed_under(seen, shown(&old.body, &old.rich), shown(&new.body, &new.rich)) {
             let copy = crate::merge::copy_of(&old);
             if get_note(&tx, &copy.id)?.is_none() {
                 put_note(&tx, &copy, false, None)?;
@@ -433,7 +533,7 @@ impl Store {
     /// Removes the text of notes that were deleted before `before`. The empty record stays:
     /// without it, the next sync with a device that still has the note would bring it back.
     pub fn empty_trash(&mut self, before: i64) -> Result<()> {
-        self.db.execute("UPDATE notes SET title='', body='', base=NULL WHERE deleted=1 AND updated_at<?1 AND (title<>'' OR body<>'')", [before])?;
+        self.db.execute("UPDATE notes SET title='', body='', rich='', base=NULL WHERE deleted=1 AND updated_at<?1 AND (title<>'' OR body<>'')", [before])?;
         Ok(())
     }
 

@@ -3,7 +3,7 @@
 //! The PC shows a QR code with a random 256-bit key. Both sides then use Noise (NNpsk0): it proves that both know the key,
 //! and it encrypts everything. Without the key a device learns nothing, not even the name of the PC.
 //!
-//! Wire: `KW1\n` + 16 bytes device id, then Noise messages, each with a u16 length (big-endian).
+//! Wire: `KW2\n` + 16 bytes device id, then Noise messages, each with a u16 length (big-endian).
 //! One JSON message = u32 length (little-endian) + bytes, cut into Noise messages.
 
 use crate::merge::Head;
@@ -20,7 +20,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 pub const PORT: u16 = 47800;
-const MAGIC: &[u8; 4] = b"KW1\n";
+/// Goes up when an older KW would lose something. Before 2, it dropped the formats.
+const MAGIC: &[u8; 4] = b"KW2\n";
 const PATTERN: &str = "Noise_NNpsk0_25519_ChaChaPoly_BLAKE2s";
 const MAX_MESSAGE: usize = 128 * 1024 * 1024;
 const MAX_CLIENTS: usize = 16;
@@ -55,6 +56,8 @@ struct Hello {
 
 #[derive(Serialize, Deserialize)]
 struct Records {
+    /// For the garden.
+    days: Vec<(String, String)>,
     device: String,
     heads: Option<(Vec<Head>, Vec<Head>)>,
     labels: Vec<Label>,
@@ -294,16 +297,17 @@ pub fn sync(store: &mut Store, peer: &Peer, device: &str) -> Result<Report> {
     };
     let host = tcp.peer_addr().map(|a| a.ip().to_string()).ok();
     let mut c = Channel::open(tcp, peer, true, Instant::now() + VISIT)
-        .map_err(|_| Error::Invalid(format!("{} did not accept this device. Pair them again.", peer.name)))?;
+        .map_err(|_| Error::Invalid(format!("{} did not accept this device. Update KW on both devices. If that does not help, pair them again.", peer.name)))?;
     let (labels, notes) = store.heads()?;
     c.send(&Hello { device: device.into(), labels, notes })?;
     let theirs: Records = c.receive()?;
     let received = store.merge(theirs.labels, theirs.notes)?;
+    store.add_days(&theirs.days)?;
     let (their_labels, their_notes) = theirs.heads.ok_or_else(|| net("an incomplete answer"))?;
     // After our merge: the PC then only takes over results and has nothing to decide.
     let (labels, notes) = store.share(&their_labels, &their_notes)?;
     let sent = labels.len() + notes.len();
-    c.send(&Records { device: device.into(), heads: None, labels, notes })?;
+    c.send(&Records { device: device.into(), heads: None, days: store.days()?, labels, notes })?;
     // Only this answer says that the PC saved it.
     let _: Report = c.receive()?;
     update(store, &peer.id, |p| {
@@ -334,9 +338,10 @@ fn visit(mut tcp: TcpStream, path: &Path, device: &str) -> Result<bool> {
     let heads = store.heads()?;
     let (labels, notes) = store.share(&hello.labels, &hello.notes)?;
     let sent = labels.len() + notes.len();
-    c.send(&Records { device: device.into(), heads: Some(heads), labels, notes })?;
+    c.send(&Records { device: device.into(), heads: Some(heads), days: store.days()?, labels, notes })?;
     let theirs: Records = c.receive()?;
     let received = store.merge(theirs.labels, theirs.notes)?;
+    store.add_days(&theirs.days)?;
     update(&store, &peer.id, |p| {
         p.last_sync = Some(now());
         p.name = hello.device.chars().take(60).collect();

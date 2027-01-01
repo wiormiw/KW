@@ -3,7 +3,7 @@ mod secret;
 
 use commands::Kw;
 use kw_core::store::Store;
-use std::sync::{Mutex, atomic::AtomicU64};
+use std::sync::Mutex;
 use tauri::Manager;
 #[cfg(desktop)]
 use tauri::{AppHandle, Emitter};
@@ -15,7 +15,7 @@ const TRASH_DAYS: i64 = 30;
 fn watch(app: AppHandle) {
     let server = app.clone();
     std::thread::spawn(move || {
-        let path = server.state::<Kw>().path.clone();
+        let path = server.state::<Kw>().opened.wait().1.clone();
         // When the systemd service runs, it has the port, and this one waits.
         if let Err(e) = kw_core::sync::serve(&path, &|| {}) {
             eprintln!("KW sync stopped: {e}");
@@ -67,6 +67,8 @@ pub fn run() {
     let result = builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_opener::init())
+        .manage(Kw::default())
         .setup(|app| {
             let dir = if cfg!(mobile) { app.path().app_data_dir()? } else { kw_core::store::desktop_dir() };
             let path = dir.join("kw.db");
@@ -74,7 +76,7 @@ pub fn run() {
             let day = 24 * 60 * 60 * 1000;
             let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_millis() as i64;
             store.empty_trash(now - TRASH_DAYS * day)?;
-            app.manage(Kw { store: Mutex::new(store), path, import: Mutex::new(None), question: AtomicU64::new(0), syncing: Mutex::new(()) });
+            let _ = app.state::<Kw>().opened.set((Mutex::new(store), path));
             #[cfg(desktop)]
             watch(app.handle().clone());
             Ok(())
@@ -93,6 +95,7 @@ pub fn run() {
             commands::delete_label,
             commands::ask_notes,
             commands::ask_provider,
+            commands::write_note,
             commands::stop_answer,
             commands::save_provider,
             commands::has_key,

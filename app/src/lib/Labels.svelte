@@ -4,15 +4,17 @@
 	import { kw } from './kw.svelte';
 	import Leaf from './Leaf.svelte';
 
-	type Form = { id: string | null; name: string; description: string; color: string; checkable: boolean };
+	type Form = { id: string | null; name: string; description: string; words: string; color: string; checkable: boolean };
 	const colors = [['Leaf', '#3f8f4f'], ['Petal', '#d9668a'], ['Pollen', '#b98a10'], ['Lake', '#2f8a8a'], ['Ember', '#d1572a'], ['Sky', '#3c7fc0'], ['Plum', '#8a5aa8'], ['Stone', '#6f7a72']];
 	let form = $state<Form | null>(null);
 	let error = $state('');
 	let removing = $state(false);
 	let moveTo = $state('');
 
-	const edit = (l: Label) => { [form, error, removing, moveTo] = [{ id: l.id, name: l.name, description: l.description, color: l.color, checkable: l.checkable }, '', false, '']; };
-	const add = () => { [form, error, removing] = [{ id: null, name: '', description: '', color: colors[kw.labels.length % colors.length][1], checkable: false }, '', false]; };
+	const edit = (l: Label) => { [form, error, removing, moveTo] = [{ id: l.id, name: l.name, description: l.description, words: l.words, color: l.color, checkable: l.checkable }, '', false, '']; };
+	const add = () => { [form, error, removing] = [{ id: null, name: '', description: '', words: '', color: colors[kw.labels.length % colors.length][1], checkable: false }, '', false]; };
+	/** The four that come with KW. The store refuses to delete them too. */
+	const builtIn = (id: string) => id.startsWith('00000000-0000-7000-8000-');
 	const focus = (el: HTMLInputElement) => el.focus();
 
 	async function run(work: () => Promise<unknown>) {
@@ -38,6 +40,7 @@
 	<form onsubmit={(e) => (e.preventDefault(), run(() => api.saveLabel(f)))}>
 		<label>Name<input class="field" bind:value={f.name} maxlength="40" {@attach focus} /></label>
 		<label>Description<textarea class="field" bind:value={f.description} maxlength="500" placeholder="What belongs here?"></textarea></label>
+		<label>Other words<input class="field" bind:value={f.words} maxlength="300" placeholder="recipe, resep, things to cook" autocapitalize="off" autocomplete="off" /><span class="small quiet hint">Ask also understands these as {f.name.trim() || 'this label'}. Put commas between them</span></label>
 		<fieldset>
 			<legend>Color</legend>
 			{#each colors as [name, c] (c)}
@@ -54,7 +57,7 @@
 				<div class="row"><button type="button" class="btn bad" onclick={() => run(() => api.deleteLabel(f.id!, moveTo || null))}>Delete {f.name}</button><button type="button" class="btn" onclick={() => (removing = false)}>Keep it</button></div>
 			</div>
 		{:else}
-			<div class="row"><button class="btn main">Save</button><button type="button" class="btn" onclick={() => (form = null)}>Cancel</button>{#if f.id}<button type="button" class="btn bad end" onclick={() => (removing = true)}>Delete</button>{/if}</div>
+			<div class="row"><button class="btn main">Save</button><button type="button" class="btn" onclick={() => (form = null)}>Cancel</button>{#if f.id && !builtIn(f.id)}<button type="button" class="btn bad end" onclick={() => (removing = true)}>Delete</button>{/if}</div>
 		{/if}
 	</form>
 {/snippet}
@@ -88,7 +91,7 @@
 	.name { font-weight: 500; }
 	form { display: grid; gap: 16px; padding: 20px 8px 24px; }
 	form > label, .remove label { display: grid; gap: 6px; font-weight: 500; }
-	.field { font-weight: 400; }
+	.field, .hint { font-weight: 400; }
 	fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 	legend { font-weight: 500; padding: 0 0 6px; }
 	.swatch { padding: 4px; cursor: pointer; }

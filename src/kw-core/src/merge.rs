@@ -95,7 +95,9 @@ fn join_notes(mine: &Note, theirs: &Note, base: Option<&Note>, choice: Choice) -
     let base = base.filter(|_| choice == Choice::Both);
     let mut n = win.clone();
     n.title = pick(base.map(|b| &b.title), &win.title, &lose.title);
-    n.body = pick(base.map(|b| &b.body), &win.body, &lose.body);
+    // The text and its format are one thing.
+    let text = |n: &Note| (n.body.clone(), n.rich.clone());
+    (n.body, n.rich) = pick(base.map(text).as_ref(), &text(win), &text(lose));
     n.label_id = pick(base.map(|b| &b.label_id), &win.label_id, &lose.label_id);
     n.due = pick(base.map(|b| &b.due), &win.due, &lose.due);
     n.done = pick(base.map(|b| &b.done), &win.done, &lose.done);
@@ -104,8 +106,8 @@ fn join_notes(mine: &Note, theirs: &Note, base: Option<&Note>, choice: Choice) -
     n.updated_at = mine.updated_at.max(theirs.updated_at);
     n.parents = join((&mine.rev, &mine.parents), (&theirs.rev, &theirs.parents));
     n.rev = hash(&[&n.parents[0], &n.parents[1], &n.content()]);
-    let lost = |f: fn(&Note) -> &String| f(&n) != f(lose) && base.is_none_or(|b| f(b) != f(lose));
-    let copy = (choice == Choice::Both && !lose.deleted && (lost(|n| &n.title) || lost(|n| &n.body))).then(|| copy_of(lose));
+    let lost = |f: fn(&Note) -> [&str; 2]| f(&n) != f(lose) && base.is_none_or(|b| f(b) != f(lose));
+    let copy = (choice == Choice::Both && !lose.deleted && (lost(|n| [&n.title, ""]) || lost(|n| [&n.body, &n.rich]))).then(|| copy_of(lose));
     Joined { note: n, copy }
 }
 

@@ -91,6 +91,7 @@
 
 	// ---- AI
 	const presets = [
+		{ name: 'Claude', url: 'https://api.anthropic.com/v1', model: 'claude-opus-5-6' },
 		{ name: 'Ollama', url: 'http://localhost:11434/v1' },
 		{ name: 'OpenRouter', url: 'https://openrouter.ai/api/v1' },
 		{ name: 'Gemini', url: 'https://generativelanguage.googleapis.com/v1beta/openai' },
@@ -185,9 +186,9 @@
 
 <section>
 	<h2>AI provider</h2>
-	<p class="quiet">Optional. Ask already finds your notes without it. With a provider, it can also write a summary. The notes that it found are sent there, and only when you press the button.</p>
+	<p class="quiet">Optional. Ask already finds your notes without it. With a provider, it can also sum up what it found, or write a new note for you. Things go there only when you press a button, and each button says what it sends.</p>
 	<form onsubmit={(e) => (e.preventDefault(), saveAi())}>
-		<div class="row">{#each presets as p (p.name)}<button type="button" class="btn" aria-pressed={url === p.url} onclick={() => (url = p.url)}>{p.name}</button>{/each}</div>
+		<div class="row">{#each presets as p (p.name)}<button type="button" class="btn" aria-pressed={url === p.url} onclick={() => { url = p.url; if (p.model) model = p.model; }}>{p.name}</button>{/each}</div>
 		<label>Address<input class="field" type="url" bind:value={url} placeholder="https://example.com/v1" autocomplete="off" /></label>
 		<label>Model<input class="field" bind:value={model} placeholder="The name that the provider uses" autocomplete="off" autocapitalize="off" /></label>
 		<label>Key<input class="field" type="password" bind:value={key} placeholder={hasKey ? 'A key is saved. Write here to replace it' : 'Empty if it needs none, like Ollama'} autocomplete="off" /></label>

@@ -1,4 +1,5 @@
-export type Fields = { title: string; body: string; label_id: string; due: string; done: boolean; pinned: boolean };
+/** A formatted text is in `rich` and leaves `body` empty. A plain text is in `body`. */
+export type Fields = { title: string; body: string; rich: string; label_id: string; due: string; done: boolean; pinned: boolean };
 export type SaveState = 'saved' | 'waiting' | 'failed';
 
 type Backend = {
@@ -30,7 +31,7 @@ export class Saver {
 	}
 
 	get blank() {
-		return !this.fields.title.trim() && !this.fields.body.trim();
+		return !this.fields.title.trim() && !this.fields.body.trim() && !this.fields.rich;
 	}
 
 	change(part: Partial<Fields>) {
@@ -77,7 +78,8 @@ export class Saver {
 		} else {
 			const p: Record<string, unknown> = this.#changes();
 			if ('title' in p) p.seen_title = this.#saved.title;
-			if ('body' in p) p.seen_body = this.#saved.body;
+			// Both belong together: one alone could say that the format is gone.
+			if ('body' in p || 'rich' in p) Object.assign(p, { body: now.body, rich: now.rich, seen_body: this.#saved.body, seen_rich: this.#saved.rich });
 			await this.backend.patch(this.id, p);
 			this.#saved = now;
 		}

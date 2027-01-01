@@ -11,6 +11,7 @@
 			{#each [0, 72, 144, 216, 288] as turn (turn)}<ellipse cy="-6" rx="3.9" ry="5.2" transform="rotate({turn})" />{/each}
 			<circle class="pollen" r="3.1" />
 		</g>
+		{#if fresh && done}<g class="burst" aria-hidden="true">{#each [20, 65, 110, 155, 200, 245, 290, 335] as a, i (a)}<g transform="rotate({a})"><ellipse class="fly" rx="1.7" ry="3" style:--far="{i % 2 ? -26 : -20}px" /></g>{/each}</g>{/if}
 	</svg>
 </button>
 
@@ -24,5 +25,10 @@
 	.done .flower { opacity: 1; }
 	.pollen { fill: var(--pollen); }
 	.fresh.done .flower { animation: bloom 360ms var(--ease); }
+	svg { overflow: visible; }
+	.burst { pointer-events: none; }
+	.fly { fill: var(--petal); opacity: 0; animation: fly 620ms var(--ease); }
+	g:nth-child(even) > .fly { fill: var(--leaf); }
+	@keyframes fly { from { opacity: 1; transform: translateY(-6px); } to { opacity: 0; transform: translateY(var(--far)) rotate(80deg); } }
 	@keyframes bloom { from { opacity: 0; transform: scale(0.2) rotate(-60deg); } }
 </style>

@@ -17,6 +17,8 @@ pub const KNOWLEDGE: &str = "00000000-0000-7000-8000-000000000001";
 pub const SLICE_OF_LIFE: &str = "00000000-0000-7000-8000-000000000002";
 pub const TASK: &str = "00000000-0000-7000-8000-000000000003";
 pub const GOALS: &str = "00000000-0000-7000-8000-000000000004";
+/// The labels that come with KW. They can change, but not go away.
+pub const BUILT_IN: [&str; 4] = [KNOWLEDGE, SLICE_OF_LIFE, TASK, GOALS];
 
 pub type Result<T> = std::result::Result<T, Error>;
 

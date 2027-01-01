@@ -30,7 +30,24 @@ CREATE TRIGGER notes_au AFTER UPDATE OF title, body ON notes BEGIN
 END;
 -- Settings belong to this device. They are never synced or exported.
 CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
+", "ALTER TABLE notes ADD COLUMN rich TEXT NOT NULL DEFAULT '';
+ALTER TABLE labels ADD COLUMN words TEXT NOT NULL DEFAULT '';
+-- What grew on which day: '' when something was written, or the id of a note that was finished.
+-- Rows are only added, so two devices join theirs without a merge.
+CREATE TABLE days(day TEXT NOT NULL, note TEXT NOT NULL, PRIMARY KEY(day, note)) STRICT, WITHOUT ROWID;
+INSERT OR IGNORE INTO days SELECT date(created_at/1000,'unixepoch','localtime'), '' FROM notes WHERE title<>'' OR body<>'';
+INSERT OR IGNORE INTO days SELECT date(updated_at/1000,'unixepoch','localtime'), id FROM notes WHERE done=1;
 "];
+
+/// For new and for old databases, without a new revision: then a new phone and an updated PC have the same labels.
+/// It also brings back a label that was deleted when that was still possible, if no other one has its name now.
+const BUILT_IN_WORDS: &str = "
+UPDATE labels SET words='knowledge, pengetahuan, ilmu' WHERE id='00000000-0000-7000-8000-000000000001';
+UPDATE labels SET words='recehan, receh' WHERE id='00000000-0000-7000-8000-000000000002';
+UPDATE labels SET words='task, todo, tugas, pekerjaan' WHERE id='00000000-0000-7000-8000-000000000003';
+UPDATE labels SET words='goal, tujuan, target, resolution, resolusi' WHERE id='00000000-0000-7000-8000-000000000004';
+UPDATE labels SET deleted=0 WHERE deleted=1 AND id LIKE '00000000-0000-7000-8000-%' AND lower(name) NOT IN (SELECT lower(name) FROM labels WHERE deleted=0);
+";
 
 pub fn prepare(db: &mut Connection) -> Result<()> {
     db.pragma_update(None, "journal_mode", "WAL")?;
@@ -48,6 +65,9 @@ pub fn prepare(db: &mut Connection) -> Result<()> {
     }
     if version == 0 {
         crate::store::seed(&tx)?;
+    }
+    if version < 2 {
+        tx.execute_batch(BUILT_IN_WORDS)?;
     }
     tx.pragma_update(None, "user_version", STEPS.len() as i64)?;
     tx.commit()?;

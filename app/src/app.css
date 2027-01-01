@@ -19,7 +19,19 @@
 	--bad: #b42318;
 	--shadow: 0 8px 24px #0f1a1226;
 	--shadow-small: 0 1px 2px #0000001f;
+	/* For letters (t) and highlights (h) in a note. The mix with the theme keeps them readable in both. */
+	--t-red: color-mix(in srgb, #e02b20 68%, var(--ink)); --h-red: color-mix(in srgb, #e02b20 34%, var(--paper));
+	--t-orange: color-mix(in srgb, #e8710a 68%, var(--ink)); --h-orange: color-mix(in srgb, #e8710a 34%, var(--paper));
+	--t-yellow: color-mix(in srgb, #c99700 68%, var(--ink)); --h-yellow: color-mix(in srgb, #c99700 34%, var(--paper));
+	--t-green: color-mix(in srgb, #2e9e2e 68%, var(--ink)); --h-green: color-mix(in srgb, #2e9e2e 34%, var(--paper));
+	--t-teal: color-mix(in srgb, #0d9a8f 68%, var(--ink)); --h-teal: color-mix(in srgb, #0d9a8f 34%, var(--paper));
+	--t-blue: color-mix(in srgb, #1a73e8 68%, var(--ink)); --h-blue: color-mix(in srgb, #1a73e8 34%, var(--paper));
+	--t-purple: color-mix(in srgb, #8e44d0 68%, var(--ink)); --h-purple: color-mix(in srgb, #8e44d0 34%, var(--paper));
+	--t-pink: color-mix(in srgb, #e0328a 68%, var(--ink)); --h-pink: color-mix(in srgb, #e0328a 34%, var(--paper));
+	--t-grey: color-mix(in srgb, #7a837c 68%, var(--ink)); --h-grey: color-mix(in srgb, #7a837c 34%, var(--paper));
 	--font: 'Figtree Variable', 'Noto Sans', system-ui, sans-serif;
+	/* Headlines, buttons and what the teacher says. */
+	--display: 'Fredoka Variable', 'Figtree Variable', system-ui, sans-serif;
 	--ease: cubic-bezier(0.22, 1, 0.36, 1);
 	--top: env(safe-area-inset-top, 0px);
 	--bottom: env(safe-area-inset-bottom, 0px);
@@ -43,8 +55,8 @@ html, body { height: 100%; margin: 0; overflow-x: clip; }
 body { background: var(--bg); color: var(--ink); font: 400 15px/1.45 var(--font); -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
 #app { height: 100%; }
 h1, h2, h3, p { margin: 0; }
-h1 { font-size: 22px; font-weight: 600; line-height: 1.25; }
-h2 { font-size: 17px; font-weight: 600; line-height: 1.3; }
+h1 { font: 600 28px/1.2 var(--display); }
+h2 { font: 600 20px/1.3 var(--display); }
 button, input, select, textarea { font: inherit; color: inherit; }
 /* WebKitGTK draws the system look otherwise. */
 select { appearance: none; background: no-repeat right 10px center / 12px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%237c887f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E"); }
@@ -55,21 +67,24 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 :focus-visible { outline: 2px solid var(--leaf-ink); outline-offset: 2px; }
 :disabled { cursor: default; }
 
+/* A key that goes down when it is pressed. */
 .btn {
-	display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 16px; border-radius: 8px;
-	background: var(--raised); color: var(--ink); font-weight: 500; white-space: nowrap; transition: background-color 140ms var(--ease), transform 140ms var(--ease);
+	--edge: color-mix(in srgb, var(--raised), var(--ink) 22%);
+	display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 0 16px; margin-bottom: 3px; border-radius: 12px;
+	background: var(--raised); color: var(--ink); font-family: var(--display); font-weight: 500; white-space: nowrap; box-shadow: 0 3px 0 var(--edge); transition: background-color 140ms var(--ease), transform 90ms var(--ease), box-shadow 90ms var(--ease);
 }
-.btn:hover:not(:disabled) { background: color-mix(in srgb, var(--raised), var(--ink) 8%); }
-.btn:active:not(:disabled) { transform: scale(0.98); }
-.btn.main { background: var(--leaf); color: var(--on-leaf); }
-.btn.main:hover:not(:disabled) { background: var(--leaf-deep); }
+.btn:hover:not(:disabled) { background: color-mix(in srgb, var(--raised), var(--ink) 6%); }
+.btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 var(--edge); }
+.btn.main { --edge: #3f8a08; background: var(--leaf); color: var(--on-leaf); }
+.btn.main:hover:not(:disabled) { background: color-mix(in srgb, var(--leaf), white 14%); }
 .btn.bad { color: var(--bad); }
+.btn:disabled { box-shadow: none; }
 .btn:disabled, .icon:disabled { background: var(--raised); color: var(--ink-3); }
 .icon:disabled { background: none; opacity: 0.5; }
-.icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; color: var(--ink-2); flex: none; transition: background-color 140ms var(--ease); }
+.icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; color: var(--ink-2); flex: none; transition: background-color 140ms var(--ease); }
 .icon:hover:not(:disabled) { background: var(--raised); color: var(--ink); }
 .icon[aria-pressed='true'] { color: var(--leaf-ink); background: var(--leaf-wash); }
-.field { width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid var(--control); border-radius: 8px; background-color: var(--paper); }
+.field { width: 100%; min-height: 42px; padding: 8px 14px; border: 2px solid color-mix(in srgb, var(--control) 75%, transparent); border-radius: 12px; background-color: var(--paper); }
 .field:focus-visible { outline-offset: 0; border-color: transparent; }
 textarea.field { resize: vertical; min-height: 72px; }
 .quiet { color: var(--ink-2); }
@@ -82,7 +97,8 @@ textarea.field { resize: vertical; min-height: 72px; }
 
 @media (max-width: 760px) {
 	.page { padding-inline: 16px; padding-bottom: 24px; }
-	.btn, .field { min-height: 44px; }
+	.btn, .field { min-height: 46px; }
+	h1 { font-size: 30px; }
 	.icon { width: 44px; height: 44px; }
 	/* A smaller text makes some phones zoom into the field. */
 	.field { font-size: 16px; }

@@ -24,6 +24,7 @@ class Kw {
 	peers = $state<Overview['peers']>([]);
 	provider = $state<Overview['provider']>(null);
 	phone = $state(false);
+	garden = $state<Overview['garden']>({ week: [], streak: 0, total: 0 });
 	rows = $state<Row[]>([]);
 	query = $state('');
 	loaded = $state(false);
@@ -48,7 +49,11 @@ class Kw {
 
 	start() {
 		addEventListener('popstate', () => this.#moved());
-		setInterval(() => (this.today = localDay()), 30_000);
+		setInterval(() => {
+			if (this.today === localDay()) return;
+			this.today = localDay();
+			void this.reload();
+		}, 30_000);
 		const first = this.reload();
 		void first.then(() => this.syncSoon(0));
 		return first;
@@ -119,10 +124,12 @@ class Kw {
 
 	async reload() {
 		try {
-			const o = await api.overview();
+			const o = await api.overview(this.today);
+			this.garden = o.garden;
 			[this.labels, this.counts, this.peers, this.provider, this.phone] = [o.labels, o.counts, o.peers, o.provider, o.phone];
 		} catch (e) {
-			this.error = String(e);
+			[this.error, this.loaded] = [String(e), true];
+			return;
 		}
 		await this.load();
 	}
@@ -193,7 +200,7 @@ class Kw {
 				this.refreshEditor();
 			}
 			if (loud && r) this.say(r.received + r.sent ? `${r.received} received, ${r.sent} sent` : 'Everything is up to date');
-			this.peers = (await api.overview()).peers;
+			this.peers = (await api.overview(this.today)).peers;
 		} catch (e) {
 			this.syncError = String(e);
 			if (loud) this.say(this.syncError, { bad: true });

@@ -114,8 +114,8 @@ fn a_tick_on_one_side_and_text_on_the_other_needs_no_copy() {
 #[test]
 fn a_label_that_changed_on_both_sides_does_not_double() {
     let (mut a, mut b, _) = pair();
-    a.save_label(Some(TASK), "Tasks", "", "#112233", true).unwrap();
-    b.save_label(Some(TASK), "To do", "", "#445566", true).unwrap();
+    a.save_label(Some(TASK), "Tasks", "", "", "#112233", true).unwrap();
+    b.save_label(Some(TASK), "To do", "", "", "#445566", true).unwrap();
     exchange(&mut a, &mut b);
     let names = |s: &Store| s.labels().unwrap().into_iter().map(|l| l.name).collect::<Vec<_>>();
     assert_eq!(names(&a), names(&b));
@@ -125,8 +125,11 @@ fn a_label_that_changed_on_both_sides_does_not_double() {
 #[test]
 fn a_note_whose_label_was_deleted_elsewhere_stays_visible() {
     let (mut a, mut b, _) = pair();
-    b.create_note(NoteDraft { title: "new".into(), label_id: Some(TASK.into()), ..Default::default() }).unwrap();
-    a.delete_label(TASK, None).unwrap();
+    let ideas = a.save_label(None, "Ideas", "", "idea, ide", "#112233", false).unwrap().id;
+    exchange(&mut a, &mut b);
+    assert_eq!(b.labels().unwrap().last().unwrap().words, "idea, ide");
+    b.create_note(NoteDraft { title: "new".into(), label_id: Some(ideas.clone()), ..Default::default() }).unwrap();
+    a.delete_label(&ideas, None).unwrap();
     exchange(&mut a, &mut b);
     assert_eq!(all(&a).len(), 2);
     assert!(a.list(&Filter { unlabeled: true, ..Default::default() }).unwrap().iter().any(|r| r.title == "new"));

@@ -42,7 +42,7 @@ fn add(store: &mut Store, args: &[String]) -> Result<()> {
     let (title, body) = text.trim().split_once('\n').unwrap_or((text.trim(), ""));
     // A title has a limit. A long thought is a text, not a title.
     let (title, body) = if title.chars().count() > 200 { ("", text.trim()) } else { (title, body) };
-    store.create_note(NoteDraft { title: title.into(), body: body.trim_start_matches('\n').into(), label_id, due: None })?;
+    store.create_note(NoteDraft { title: title.into(), body: body.trim_start_matches('\n').into(), label_id, ..Default::default() })?;
     Ok(())
 }
 
