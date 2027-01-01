@@ -1,0 +1,16 @@
+[package]
+name = "kw-cli"
+version.workspace = true
+edition.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "kw"
+path = "src/main.rs"
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+kw-core = { path = "../kw-core" }
+serde_json = "1"

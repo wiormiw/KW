@@ -1,0 +1,13 @@
+target/
+node_modules/
+dist/
+*.apk
+*.aab
+*.idsig
+*.jks
+*.keystore
+keystore.properties
+*.db
+*.db-shm
+*.db-wal
+.DS_Store
