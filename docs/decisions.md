@@ -65,6 +65,7 @@ It follows `PokemonInHome` where that fits: layers that depend in one direction,
 
 - The colors come from the sprites of Meganium in Gold, Silver and Crystal: leaf `#6BC618`, petal `#E76329` (Gold, Silver) in the light theme, and the magenta of Crystal in the dark theme, lighter so that it can be seen. (Owner: Meganium.)
 - Surfaces are almost grey. Green marks the action and the selection. The petals appear in one place only: a finished task opens as a flower.
+- The logo is a nerd teacher with a flower in her hair, at the chalkboard, in the same colors. (Owner) The source is `app/design/icon.svg`; `pnpm tauri icon design/icon.json` makes all sizes.
 - No image of a Pokémon is in the app.
 - Rules from `/hallmark`, `/impeccable` and `/unslop`: no dialogs for small things, undo in place of "are you sure?", one typeface, each control has all its states, both themes meet 4.5:1 for text.
 

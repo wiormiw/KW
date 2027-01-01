@@ -19,6 +19,16 @@ if [[ ${1:-} == --remove ]]; then
   exit
 fi
 
+# An old icon cache hides new icons, and the running Plasma must hear that they changed.
+refresh_icons() {
+  local icons=$data/icons/hicolor
+  [[ ! -f $icons/icon-theme.cache ]] || gtk-update-icon-cache -qft "$icons" || rm -f "$icons/icon-theme.cache"
+  for group in 0 1 2 3 4 5; do
+    dbus-send --session --type=signal /KIconLoader org.kde.KIconLoader.iconChanged int32:$group || true
+  done
+  kbuildsycoca6 2>/dev/null || true
+}
+
 for tool in cargo pnpm kpackagetool6; do
   command -v "$tool" >/dev/null || { echo "$tool is missing. See README.md." >&2; exit 1; }
 done
@@ -41,5 +51,6 @@ kpackagetool6 -t Plasma/Applet -u applet 2>/dev/null || kpackagetool6 -t Plasma/
 systemctl --user daemon-reload
 systemctl --user enable kw-sync.service
 systemctl --user restart kw-sync.service
+refresh_icons
 
 echo "KW is installed. Start it from the menu, and add the applet with a right click on the panel."
