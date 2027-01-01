@@ -97,6 +97,7 @@ It follows `PokemonInHome` where that fits: layers that depend in one direction,
 
 - It targets API 36, not 37. From 37 on, Android wants a permission before an app reaches the home network, and sync does not ask for it yet. This only matters for the Play Store, and KW does not go there.
 - No cloud backup of the app's data by Android. The notes leave the phone only through sync or Excel.
+- Releases are built on the owner's PC with `deploy/release.sh`, not by GitHub Actions. An Action would need the signing key, and who has that key can publish an update that replaces KW on the phone.
 - The splash stays until the notes are drawn, so there is no white flash in the dark theme.
 
 ## Look

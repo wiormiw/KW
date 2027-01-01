@@ -14,3 +14,5 @@ unsafe_code = "deny"
 lto = "thin"
 codegen-units = 1
 strip = true
+# Without this, the programs contain the folders of the PC that built them.
+trim-paths = "all"

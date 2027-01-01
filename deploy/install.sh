@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Builds KW and installs it for this user only: the app, the kw command, the applet and the sync service. No root.
+# Installs KW for this user only: the app, the kw command, the applet and the sync service. No root.
+# It builds KW first, except in a downloaded release, which has the programs already.
 #   deploy/install.sh            install or update
 #   deploy/install.sh --remove   remove the programs. The notes in ~/.local/share/kw stay.
 set -euo pipefail
@@ -29,13 +30,16 @@ refresh_icons() {
   kbuildsycoca6 2>/dev/null || true
 }
 
-for tool in cargo pnpm kpackagetool6; do
+[[ -f Cargo.toml ]] && build=1 || build=
+for tool in ${build:+cargo pnpm} kpackagetool6; do
   command -v "$tool" >/dev/null || { echo "$tool is missing. See README.md." >&2; exit 1; }
 done
 
-(cd app && pnpm install --frozen-lockfile && pnpm build)
-cargo build --release --locked -p kw-cli
-cargo build --release --locked -p kw-app --features tauri/custom-protocol
+if [[ $build ]]; then
+  (cd app && pnpm install --frozen-lockfile && pnpm build)
+  cargo build --release --locked -p kw-cli
+  cargo build --release --locked -p kw-app --features tauri/custom-protocol
+fi
 
 mkdir -p "$data/kw" && chmod 700 "$data/kw"
 # install replaces the file, so a KW that is open keeps running its old version.

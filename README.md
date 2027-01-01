@@ -25,7 +25,11 @@ Simply notes the way I prefer them. Designed for my own devices: a KDE Plasma de
 
 What was decided, and why: [docs/decisions.md](docs/decisions.md).
 
-## Install on the desktop
+## Install
+
+Ready-made files are in [Releases](https://github.com/wiormiw/KW/releases): an APK for the phone, and the programs for a desktop with Arch or CachyOS. Unpack those and run `deploy/install.sh`.
+
+### Build it on the desktop
 
 Needs Rust, Node, pnpm, `webkit2gtk-4.1` and Plasma 6. On Arch and CachyOS:
 
@@ -134,3 +138,7 @@ cd app && pnpm tauri android build --apk --split-per-abi --target aarch64
 ```
 
 To sign with your own key, write `app/src-tauri/gen/android/keystore.properties` (git ignores it) with `storeFile`, `password` and `keyAlias`. Keep that key. Android only accepts an update that has the same one.
+
+### Release
+
+Raise the version in `Cargo.toml` and `app/src-tauri/tauri.conf.json`, commit, push, and run `deploy/release.sh`. It tests, builds, signs the APK with your key, and publishes both files on GitHub. `--build` stops before publishing.
