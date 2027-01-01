@@ -79,12 +79,16 @@ It follows `PokemonInHome` where that fits: layers that depend in one direction,
 ## Text with formats
 
 - The editor works like Google Docs: the same buttons, the same order, mostly the same keys. (Owner) It is Tiptap, on ProseMirror. It loads 1.5 seconds after the start, or at once when you open a note, so the list comes first.
-- Not there: pictures, tables, comments, pages, and work with others at the same time.
+- Not there: tables, comments, pages, and work with others at the same time.
 - A note has its text two times: once plain, for search, Ask, Excel and the applet, and once with the format. The plain text is always made from the other one, in one place, in Rust.
 - The fonts are open ones inside the app, so a note looks the same on both devices. Arial, Times New Roman and Courier New are Arimo, Tinos and Cousine, which have the same widths.
 - Colors have names, not fixed values, so a red word is readable in both themes.
 - In Excel, the format is in a hidden sheet. If you change the text of a note there, that note loses its format, because KW cannot know where it belongs. The preview says so.
-- Sync has a new version with this. A KW from before does not sync with this one: it would drop the formats.
+- A picture is inside its note, at most 1600 pixels wide or high, so sync, Excel and backups need nothing new. About 20 photos fit in one note. The first sync of a new device holds 128 MB, which is some hundred photos; with more, pictures need their own store.
+- KW draws a photo again before it saves it. This removes the place where it was taken. It never loads a picture from the web, because that would tell the server when you read the note.
+- In the plain text, a picture is `[image]`. An AI never gets the picture.
+- Sync has a new version with formats. A KW from before does not sync with this one: it would drop the formats.
+- Pictures did not get a new sync version. (Owner) A KW without pictures still syncs, but shows `[image]` and loses the picture, so update all devices before you add the first one.
 
 ## The garden
 
@@ -111,4 +115,4 @@ It follows `PokemonInHome` where that fits: layers that depend in one direction,
 
 ## Not built
 
-Pictures and tables in notes, reminders, encryption of the database file, iOS and Windows. Nobody asked for them yet.
+Tables in notes, a new size for a picture, reminders, encryption of the database file, iOS and Windows. Nobody asked for them yet.

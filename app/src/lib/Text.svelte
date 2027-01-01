@@ -1,13 +1,13 @@
 <script lang="ts">
 	import {
-		AlignCenter, AlignJustify, AlignLeft, AlignRight, Baseline, Bold, ChevronDown, Highlighter, IndentDecrease, IndentIncrease, Italic, Link, List, ListChecks,
+		AlignCenter, AlignJustify, AlignLeft, AlignRight, Baseline, Bold, ChevronDown, Highlighter, ImagePlus, IndentDecrease, IndentIncrease, Italic, Link, List, ListChecks,
 		ListOrdered, Minus, PaintRoller, Plus, Redo2, RemoveFormatting, Strikethrough, Subscript, Superscript, Underline, Undo2, UnfoldVertical
 	} from '@lucide/svelte';
 	import { openUrl } from '@tauri-apps/plugin-opener';
 	import { Editor } from '@tiptap/core';
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { kw } from './kw.svelte';
-	import { ALIGN, BULLETS, COLORS, FONTS, LINES, NUMBERS, block, clear, extensions, indent, listLook, sizeOf, style, toDoc, toSaved, webAddress, type Saved } from './rich';
+	import { ALIGN, BULLETS, COLORS, FONTS, LINES, NUMBERS, addPictures, block, clear, extensions, indent, listLook, sizeOf, style, toDoc, toSaved, webAddress, type Saved } from './rich';
 
 	type Props = { start: Saved; fallback: string; readonly: boolean; onchange: (s: Saved) => void };
 	let { start, fallback, readonly, onchange }: Props = $props();
@@ -16,6 +16,7 @@
 	const aligns = { left: AlignLeft, center: AlignCenter, right: AlignRight, justify: AlignJustify };
 
 	let box: HTMLDivElement;
+	let files: HTMLInputElement;
 	let menu = $state<HTMLDivElement>();
 	let e = $state.raw<Editor>();
 	/** Changes with each step of the editor, so the buttons show what is under the cursor. */
@@ -34,6 +35,12 @@
 			editorProps: {
 				attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Text', autocapitalize: 'sentences', class: 'doc' },
 				handleDOMEvents: { mouseup: () => (setTimeout(applyPaint), false) },
+				handlePaste: (_, event) => {
+					const d = event.clipboardData;
+					// Office programs copy a picture of the text beside the text. There, the text is meant.
+					return !d?.getData('text/plain') && insert(d?.files);
+				},
+				handleDrop: (view, event, _, moved) => !moved && insert(event.dataTransfer?.files, view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos),
 				handleClick: (_, __, event) => {
 					const a = (event.target as HTMLElement).closest('a');
 					if (!a || readonly) return false;
@@ -80,6 +87,14 @@
 		};
 	});
 	const Align = $derived(aligns[now?.align ?? 'left']);
+
+	/** Returns true when there are pictures, so the editor leaves them to this. */
+	function insert(list?: FileList | null, at?: number) {
+		const found = [...(list ?? [])].filter((f) => f.type.startsWith('image/'));
+		if (!e || readonly || !found.length) return false;
+		void addPictures(e, found, at).then((wrong) => wrong && kw.say(wrong, { bad: true }));
+		return true;
+	}
 
 	async function toggle(name: Panel, event: Event) {
 		if (panel?.name === name) return (panel = null);
@@ -200,6 +215,7 @@
 			{@render opens('mark', 'Highlight color', Highlighter, now.mark ? `var(--h-${now.mark})` : 'transparent')}
 			<hr />
 			<button class="tool" data-link aria-label="Link (Ctrl K)" title="Link (Ctrl K)" aria-haspopup="true" aria-pressed={now.on('link')} onclick={() => (panel?.name === 'link' ? (panel = null) : openLink())}><Link size={18} strokeWidth={1.75} /></button>
+			{@render tool(ImagePlus, 'Picture', () => files.click())}
 			{@render opens('align', 'Align', Align)}
 			{@render opens('line', 'Line spacing', UnfoldVertical)}
 			<hr />
@@ -214,6 +230,7 @@
 			{@render tool(RemoveFormatting, 'Clear the format (Ctrl \\)', () => e && clear(e))}
 		</div>
 	{/if}
+	<input type="file" accept="image/*" multiple hidden bind:this={files} onchange={() => { insert(files.files); files.value = ''; }} />
 	<!-- A link must not replace the app with a web page. -->
 	<!-- svelte-ignore a11y_click_events_have_key_events -->
 	<div class={['paper', { blank: now?.blank && !readonly, painting: !!paint }]} bind:this={box} onclick={(ev) => { if ((ev.target as HTMLElement).closest('a')) ev.preventDefault(); else if (ev.target === box && !readonly) e?.commands.focus('end'); }}></div>
@@ -303,7 +320,8 @@
 	.paper :global(pre) { margin: 8px 0; padding: 12px 16px; border-radius: 8px; background: var(--raised); overflow-x: auto; white-space: pre; }
 	.paper :global(pre code) { background: none; padding: 0; }
 	.paper :global(.doc hr) { border: 0; border-top: 1px solid var(--control); margin: 16px 0; }
-	.paper :global(.doc hr.ProseMirror-selectednode) { outline: 2px solid var(--leaf-ink); }
+	.paper :global(.doc img) { display: block; max-width: 100%; max-height: 70vh; margin: 8px 0; border-radius: 8px; }
+	.paper :global(.doc :is(hr, img).ProseMirror-selectednode) { outline: 2px solid var(--leaf-ink); }
 
 	/* The numbers and bullets come from here and not from the browser, because browsers have no "1)" and no "1.1.". */
 	.paper :global(:is(ul, ol)) { list-style: none; margin: 0; padding-left: 2em; --b: '•'; --e: '.'; }
@@ -339,7 +357,7 @@
 		.tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0; padding: 4px 8px calc(4px + var(--bottom)); border-radius: 0; border-top: 1px solid var(--line); }
 		/* The row shows eight tools without a swipe, so the ones for each day come first. */
 		.tool:is([aria-label^='Undo'], [aria-label^='Redo']) { order: -2; }
-		.tool:is([aria-label^='Bold'], [aria-label^='Italic'], [aria-label^='Underline'], [aria-label^='Checklist']), .pair { order: -1; }
+		.tool:is([aria-label^='Bold'], [aria-label^='Italic'], [aria-label^='Underline'], [aria-label^='Checklist'], [aria-label='Picture']), .pair { order: -1; }
 		.tool { min-width: 44px; height: 44px; }
 		.pair .tool + .tool { min-width: 32px; }
 		.swatch { bottom: 8px; left: 13px; right: 13px; }

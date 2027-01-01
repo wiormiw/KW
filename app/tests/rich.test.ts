@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { toDoc, toDraft, toSaved, webAddress } from '../src/lib/rich';
+import { picture, toDoc, toDraft, toSaved, webAddress } from '../src/lib/rich';
 
 const p = (...content: object[]) => ({ type: 'paragraph', content });
 const t = (text: string, ...marks: object[]) => (marks.length ? { type: 'text', text, marks } : { type: 'text', text });
@@ -62,4 +62,14 @@ test('no word is lost when an AI uses tables, pictures or HTML', () => {
 	const d = toDraft('Title: T\n\n| Egg | Salt |\n|---|---|\n| three | pinch |\n\n![photo](https://a.b/c.png)\n\nCO<sub>2</sub> & <b>fat</b>\n\n> quote\n\n---\n\nend', labels);
 	const all = d.rich + d.body;
 	for (const w of ['Egg', 'Salt', 'three', 'pinch', 'fat', 'quote', 'end']) expect(all, w).toContain(w);
+});
+
+test('a picture is kept, and only real picture data is shown', () => {
+	const src = 'data:image/png;base64,iVBORw0KGgo=';
+	const doc = { type: 'doc', content: [{ type: 'image', attrs: { src } }, { type: 'paragraph' }] };
+	const saved = toSaved(doc);
+	expect(JSON.parse(saved.rich)).toEqual(doc);
+	expect(toDoc(saved)).toEqual(doc);
+	expect(picture(src)).toBe(src);
+	for (const bad of ['https://example.com/a.png', 'data:image/svg+xml;base64,PHN2Zz4=', 'data:text/html;base64,AAAA', null]) expect(picture(bad)).toBe(null);
 });

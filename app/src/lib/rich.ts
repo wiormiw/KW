@@ -26,7 +26,7 @@ import '@fontsource/pacifico/400.css';
 import '@fontsource/tinos/400.css';
 import '@fontsource/tinos/400-italic.css';
 import '@fontsource/tinos/700.css';
-import { Extension, getSchema, type Editor, type JSONContent } from '@tiptap/core';
+import { Extension, Node, getSchema, type Editor, type JSONContent } from '@tiptap/core';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import Subscript from '@tiptap/extension-subscript';
 import Superscript from '@tiptap/extension-superscript';
@@ -184,6 +184,64 @@ export function webAddress(text: string): string | null {
 	}
 }
 
+/** Only pictures that are inside the note. One from the web would tell its server when the note is read. */
+export const picture = (src: unknown) => (/^data:image\/(png|jpeg|gif|webp);base64,/.test(String(src)) ? String(src) : null);
+
+const Picture = Node.create({
+	name: 'image',
+	group: 'block',
+	draggable: true,
+	addAttributes: () => ({ src: { default: null, parseHTML: (el: HTMLElement) => picture(el.getAttribute('src')), renderHTML: (a: Record<string, unknown>) => ({ src: picture(a.src) }) } }),
+	parseHTML: () => [{ tag: 'img[src^="data:image/"]' }],
+	renderHTML: ({ HTMLAttributes }) => ['img', { alt: 'Picture', ...HTMLAttributes }]
+});
+
+/** The longest side of a picture in a note, in pixels. */
+const SIDE = 1600;
+/** KW refuses a format of more than 8 million letters. The rest is for the text. */
+const ROOM = 7_500_000;
+
+/** Makes a photo small enough for a note. Drawing it again also removes the place where it was taken. */
+async function shrink(file: Blob): Promise<string> {
+	const bitmap = await createImageBitmap(file);
+	const scale = Math.min(1, SIDE / Math.max(bitmap.width, bitmap.height));
+	// A small drawing or animation stays as it is. A photo never does, because of the place in it.
+	if (scale === 1 && file.size < 300_000 && /^image\/(png|gif|webp)$/.test(file.type)) {
+		return new Promise((ok, no) => {
+			const r = new FileReader();
+			r.onload = () => ok(String(r.result));
+			r.onerror = () => no(r.error);
+			r.readAsDataURL(file);
+		});
+	}
+	const canvas = document.createElement('canvas');
+	canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+	canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+	const c = canvas.getContext('2d')!;
+	// JPEG has no transparency; without this, it becomes black.
+	c.fillStyle = '#fff';
+	c.fillRect(0, 0, canvas.width, canvas.height);
+	c.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+	bitmap.close();
+	return canvas.toDataURL('image/jpeg', 0.82);
+}
+
+/** Puts pictures at the cursor, or at `at`. Returns what went wrong, or an empty text. */
+export async function addPictures(e: Editor, files: Blob[], at?: number): Promise<string> {
+	for (const file of files) {
+		const src = await shrink(file).then(picture, () => null);
+		if (e.isDestroyed) return 'The note was closed before the picture was ready';
+		if (!src) return 'KW cannot read this picture';
+		if (JSON.stringify(e.getJSON()).length + src.length > ROOM) return 'This note has no room for more pictures';
+		// The line after it is for the next words.
+		const nodes = [{ type: 'image', attrs: { src } }, { type: 'paragraph' }];
+		const c = e.chain().focus();
+		(at === undefined ? c.insertContent(nodes) : c.insertContentAt(Math.min(at, e.state.doc.content.size), nodes)).run();
+		at = undefined;
+	}
+	return '';
+}
+
 export const extensions = (link = () => {}) => [
 	StarterKit.configure({
 		heading: { levels: [1, 2, 3, 4] },
@@ -196,6 +254,7 @@ export const extensions = (link = () => {}) => [
 	Superscript,
 	TaskList,
 	TaskItem.configure({ nested: true }),
+	Picture,
 	Docs.configure({ link })
 ];
 
@@ -230,7 +289,7 @@ function tidy(n: JSONContent): JSONContent {
 		...(n.content?.length && { content: n.content.map(tidy) })
 	} as JSONContent;
 }
-const has = (n: JSONContent): boolean => !!n.text?.trim() || n.type === 'horizontalRule' || !!n.content?.some(has);
+const has = (n: JSONContent): boolean => !!n.text?.trim() || n.type === 'horizontalRule' || n.type === 'image' || !!n.content?.some(has);
 
 /** A text without any format stays plain text, as in the notes from before KW had formats. */
 export function toSaved(doc: JSONContent): Saved {
@@ -261,7 +320,7 @@ export function toDraft(answer: string, labels: { id: string; name: string }[]):
 		head.title = first[1].replace(/[*_`]/g, '');
 		text = text.slice(first[0].length);
 	}
-	// shortcut: notes have no tables or pictures, so a row becomes a list item and a picture becomes a link. Change it when the editor gets tables.
+	// shortcut: notes have no tables, so a row becomes a list item. A picture of an AI is on the web, so it becomes a link. Change it when the editor gets tables.
 	const simple = text
 		.replace(/^[ \t]*\|?[ \t:|-]*--[ \t:|-]*\|[ \t:|-]*(?:\n|$)/gm, '')
 		.replace(/^[ \t]*\|(.+)\|[ \t]*$/gm, (_, row: string) => `- ${row.split('|').map((c) => c.trim()).join(', ')}`)

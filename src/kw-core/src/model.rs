@@ -228,6 +228,7 @@ fn lines(node: &Value) -> Vec<String> {
             (0..).zip(children()).flat_map(item).collect()
         }
         "horizontalRule" => vec!["---".into()],
+        "image" => vec!["[image]".into()],
         _ => children().flat_map(lines).collect(),
     }
 }

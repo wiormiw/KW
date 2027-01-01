@@ -242,3 +242,19 @@ fn a_backup_is_a_complete_database() {
     assert_eq!(std::fs::read_dir(dir.join("backups")).unwrap().filter(|f| f.as_ref().unwrap().path().extension().is_some_and(|e| e == "db")).count(), 10);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// The editor keeps the title as it was typed. KW stores it without the space at the end.
+#[test]
+fn a_pause_while_typing_makes_no_copy() {
+    let mut s = Store::memory().unwrap();
+    let n = s.create_note(NoteDraft { title: "Keys ".into(), body: "a\u{b}".into(), ..Default::default() }).unwrap();
+    let typed = |from: &str, to: &str| Patch { seen_title: Some(from.into()), title: Some(to.into()), ..Default::default() };
+    s.patch_note(&n.id, typed("Keys ", "Keys and ")).unwrap();
+    s.patch_note(&n.id, typed("Keys and ", "Keys and Password?")).unwrap();
+    s.patch_note(&n.id, Patch { seen_body: Some("a\u{b}".into()), body: Some("ab".into()), ..Default::default() }).unwrap();
+    assert_eq!(s.list(&Filter::default()).unwrap().len(), 1);
+
+    // A real change from elsewhere still keeps both.
+    s.patch_note(&n.id, typed("Keys", "Passwords")).unwrap();
+    assert_eq!(s.list(&Filter::default()).unwrap().len(), 2);
+}

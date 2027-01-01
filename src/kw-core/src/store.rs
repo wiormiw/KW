@@ -501,13 +501,17 @@ impl Store {
         new.done = p.done.unwrap_or(new.done);
         new.pinned = p.pinned.unwrap_or(new.pinned);
         new.clean()?;
-        let changed_under = |seen: Option<&str>, was: &str, is: &str| seen.is_some_and(|s| s != was) && was != is;
-        // The editor knows a formatted note only by its format.
-        fn shown<'a>(body: &'a str, rich: &'a str) -> &'a str {
-            if rich.is_empty() { body } else { rich }
+        // What the editor started from, cleaned like the stored note. Otherwise "Keys " and "Keys" look like a change from elsewhere.
+        let mut seen = old.clone();
+        if let Some(v) = p.seen_title {
+            seen.title = v;
         }
-        let seen = p.seen_body.as_deref().map(|b| shown(b, p.seen_rich.as_deref().unwrap_or_default()));
-        if changed_under(p.seen_title.as_deref(), &old.title, &new.title) || changed_under(seen, shown(&old.body, &old.rich), shown(&new.body, &new.rich)) {
+        if let Some(v) = p.seen_body {
+            seen.set_text(v, p.seen_rich.unwrap_or_default())?;
+        }
+        seen.clean()?;
+        let text = |n: &Note| (n.body.clone(), n.rich.clone());
+        if (seen.title != old.title && old.title != new.title) || (text(&seen) != text(&old) && text(&old) != text(&new)) {
             let copy = crate::merge::copy_of(&old);
             if get_note(&tx, &copy.id)?.is_none() {
                 put_note(&tx, &copy, false, None)?;

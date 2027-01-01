@@ -244,3 +244,20 @@ fn notes_from_before_the_formats_open_unchanged() {
     assert_eq!(n.content(), kw_core::model::hash(&[&n.id, "", "old", "", "", "0", "0", "0"]));
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// Without the word in the text, a note with only a picture would be empty, and the list would hide it.
+#[test]
+fn a_note_with_only_a_picture_is_a_note_and_goes_through_excel() {
+    let src = format!("data:image/jpeg;base64,{}", "/9j4".repeat(50_000));
+    let doc = format!(r#"{{"type":"doc","content":[{{"type":"image","attrs":{{"src":"{src}"}}}},{{"type":"paragraph"}}]}}"#);
+    let mut s = Store::memory().unwrap();
+    let n = add(&mut s, "", &doc);
+    assert_eq!(n.body, "[image]\n");
+    assert_eq!(s.list(&Filter::default()).unwrap().len(), 1);
+
+    let file = excel::export(&mut s, None).unwrap();
+    let mut other = Store::memory().unwrap();
+    let import = excel::read(&other, &file).unwrap();
+    excel::apply(&mut other, import, &HashMap::new(), false).unwrap();
+    assert_eq!(get(&other, &n.id).rich, doc);
+}

@@ -4,7 +4,7 @@ members = ["src/*", "app/src-tauri"]
 default-members = ["src/*"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 
 [workspace.lints.rust]
