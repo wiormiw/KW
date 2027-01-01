@@ -8,7 +8,7 @@ workspace = true
 
 [lib]
 name = "kw_app"
-crate-type = ["cdylib", "rlib"]
+crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
