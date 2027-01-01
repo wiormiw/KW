@@ -7,7 +7,7 @@
 Simply notes the way the owner prefers them, designed for the owner's own devices: a KDE Plasma desktop and an Android phone. (Owner) So:
 
 - One person and two devices. There are no accounts, no sharing and no cloud.
-- It fits KDE and Android, and nothing is added to support other systems.
+- It fits KDE and Android. The iPhone gets what it needs to build and run (Owner), and no other system is supported.
 - When taste and convention disagree, the owner's taste wins.
 
 ## The big ones
@@ -66,7 +66,7 @@ It follows `PokemonInHome` where that fits: layers that depend in one direction,
 - Each label has "other words", so "tugas" means Task. You can change them in Labels, and they sync. (Owner) A word belongs to one label only: KW refuses "goal" for Slice of Life while Goals has it, or Ask would have to guess. Names count before words.
 - When nothing fits, it shows all notes of the label and says that it does. (Owner)
 - A provider is optional and speaks the OpenAI format, so Ollama (local and free), Claude, OpenRouter, Gemini and Groq work. (Owner) Notes go out only when the button is pressed.
-- The key goes into KWallet or the Android Keystore. (Owner: not in the app config.) If there is no password store, it stays in memory until KW closes, and KW says so.
+- The key goes into KWallet, the Android Keystore or the iOS Keychain. (Owner: not in the app config.) If there is no password store, it stays in memory until KW closes, and KW says so.
 - A key never goes over plain `http://`, except to this device or the home network.
 
 ## Write a note with AI
@@ -90,6 +90,12 @@ It follows `PokemonInHome` where that fits: layers that depend in one direction,
 - Sync has a new version with formats. A KW from before does not sync with this one: it would drop the formats.
 - Pictures did not get a new sync version. (Owner) A KW without pictures still syncs, but shows `[image]` and loses the picture, so update all devices before you add the first one.
 
+## Language
+
+- The app speaks English and Indonesian. (Owner) It starts in the language of the device, and Settings can change it. Each device has its own choice, like the theme.
+- The English sentence in the code is the key, and `app/src/lib/id.ts` has the Indonesian one. A test finds the ones that are missing. Rust speaks English, and the app translates its errors.
+- Not translated: names of labels, because they are yours and sync, the columns in Excel, the Plasma applet and the `kw` command.
+
 ## The garden
 
 - KW should be something that one wants to open. (Owner) So the first page has the teacher and the last seven days.
@@ -104,6 +110,12 @@ It follows `PokemonInHome` where that fits: layers that depend in one direction,
 - Releases are built on the owner's PC with `deploy/release.sh`, not by GitHub Actions. An Action would need the signing key, and who has that key can publish an update that replaces KW on the phone.
 - The splash stays until the notes are drawn, so there is no white flash in the dark theme.
 
+## iPhone
+
+- `deploy/ios.sh` makes the Xcode project again on each Mac, so `gen/apple` is not in git. What KW needs is in `Info.ios.plist`.
+- GitHub Actions only checks that it builds for the simulator. It has no signing key.
+- iCloud may back up the app's data, unlike on Android. Turn it off for KW in the iPhone settings if the notes must not go there.
+
 ## Look
 
 - The colors come from the sprites of Meganium in Gold, Silver and Crystal: leaf `#6BC618`, petal `#E76329` (Gold, Silver) in the light theme, and the magenta of Crystal in the dark theme, lighter so that it can be seen. (Owner: Meganium.)
@@ -115,4 +127,4 @@ It follows `PokemonInHome` where that fits: layers that depend in one direction,
 
 ## Not built
 
-Tables in notes, a new size for a picture, reminders, encryption of the database file, iOS and Windows. Nobody asked for them yet.
+Tables in notes, a new size for a picture, reminders, encryption of the database file, and Windows. Nobody asked for them yet.

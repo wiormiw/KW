@@ -8,6 +8,7 @@
 	import { PenLine } from '@lucide/svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import { api } from './api';
+	import { t, told } from './i18n.svelte';
 	import { kw } from './kw.svelte';
 	import Leaf from './Leaf.svelte';
 	import Teacher from './Teacher.svelte';
@@ -20,8 +21,8 @@
 	const year = Number(kw.today.slice(0, 4));
 	/** The answer stopped because the user wanted it, so it must not be saved by itself. */
 	let stopped = false;
-	const wishes = ['A recipe for a Japanese omelette', `A plan to save 10 million rupiah by the end of ${new Date().getFullYear()}`, 'A packing list for three days in the mountains'];
-	const examples = [`What are my tasks for ${year}?`, 'What is overdue?', 'Goals next year', 'Tugas minggu ini'];
+	const wishes = [t('A recipe for a Japanese omelette'), t('A plan to save 10 million rupiah by the end of {year}', { year: new Date().getFullYear() }), t('A packing list for three days in the mountains')];
+	const examples = [t('What are my tasks for {year}?', { year }), t('What is overdue?'), t('Goals next year'), 'Tugas minggu ini'];
 
 	onMount(() => { if (!kw.phone) box.focus(); });
 	onDestroy(() => { if (writing) stop(); });
@@ -37,7 +38,7 @@
 		try {
 			kept = { question, asked: question, answer: await api.ask(question, kw.today), text: '', used: 0, note: false };
 		} catch (e) {
-			error = String(e);
+			error = told(e);
 		}
 		[busy, writing] = [false, false];
 	}
@@ -51,7 +52,7 @@
 			const used = await api.askProvider(kept.asked, kw.today, (t) => { if (mine === kept) kept.text += t; });
 			if (mine === kept) kept.used = used;
 		} catch (e) {
-			if (mine === kept) error = String(e);
+			if (mine === kept) error = told(e);
 		}
 		if (mine === kept) writing = false;
 	}
@@ -68,9 +69,9 @@
 			const whole = await api.write(request, kw.today, (t) => { if (mine === kept) mine.text += t; });
 			if (stopped || mine !== kept) return;
 			if (whole) await keep();
-			else error = 'The provider stopped before the end. Save what is there, or write it again.';
+			else error = t('The provider stopped before the end. Save what is there, or write it again.');
 		} catch (e) {
-			if (mine === kept) error = String(e);
+			if (mine === kept) error = told(e);
 		}
 		if (mine === kept) writing = false;
 	}
@@ -78,26 +79,26 @@
 		const model = kw.provider?.model ?? 'AI';
 		const { toDraft } = await import('./rich');
 		const d = toDraft(kept.text, kw.labels);
-		if (!d.title && !d.rich && !d.body.trim()) return (error = 'The answer was empty. Write it again, or try another model.');
+		if (!d.title && !d.rich && !d.body.trim()) return (error = t('The answer was empty. Write it again, or try another model.'));
 		const n = await kw.attempt(() => api.create({ ...d, title: d.title || kept.asked.slice(0, 80), done: false, pinned: false }));
 		if (!n) return;
 		kept = { question: '', asked: '', answer: null, text: '', used: 0, note: false };
 		kw.changed();
 		kw.go({ place: 'notes' });
 		kw.open(n.id);
-		kw.say(`Written by ${model}. Check the facts that matter`, { action: 'Undo', run: () => void kw.trash(n.id) });
+		kw.say(t('Written by {model}. Check the facts that matter', { model }), { action: t('Undo'), run: () => void kw.trash(n.id) });
 	}
 	const host = (url: string) => { try { return new URL(url).hostname; } catch { return url; } };
 </script>
 
 <div class="hello">
 	<Teacher mood={writing || busy ? 'thinking' : 'happy'} size={92} />
-	<h1>{writing && kept.note ? 'Give me a moment' : writing ? 'Reading your notes' : 'What do you need?'}</h1>
+	<h1>{writing && kept.note ? t('Give me a moment') : writing ? t('Reading your notes') : t('What do you need?')}</h1>
 </div>
 <form onsubmit={(e) => (e.preventDefault(), ask())}>
-	<input class="field" bind:this={box} bind:value={kept.question} aria-label="Question or wish" placeholder="What are my tasks for {year}?" enterkeyhint="search" autocomplete="off" />
-	<button class="btn main" disabled={busy || writing || !kept.question.trim()}>Ask my notes</button>
-	<button type="button" class="btn" disabled={busy || writing || !kept.question.trim()} onclick={() => compose()}><PenLine size={16} strokeWidth={2} />Write a note</button>
+	<input class="field" bind:this={box} bind:value={kept.question} aria-label={t('Question or wish')} placeholder={t('What are my tasks for {year}?', { year })} enterkeyhint="search" autocomplete="off" />
+	<button class="btn main" disabled={busy || writing || !kept.question.trim()}>{t('Ask my notes')}</button>
+	<button type="button" class="btn" disabled={busy || writing || !kept.question.trim()} onclick={() => compose()}><PenLine size={16} strokeWidth={2} />{t('Write a note')}</button>
 </form>
 
 {#if error}<p class="error">{error}</p>{/if}
@@ -105,17 +106,17 @@
 {#if kept.note}
 	<div class="answer">
 		{#if !kw.provider}
-			<p>To write something new, KW needs an AI provider. A local one like Ollama is free, and Claude, Gemini and others work with a key.</p>
-			<div class="row"><button class="btn main" onclick={() => kw.go({ place: 'settings' })}>Add a provider in Settings</button></div>
+			<p>{t('To write something new, KW needs an AI provider. A local one like Ollama is free, and Claude, Gemini and others work with a key.')}</p>
+			<div class="row"><button class="btn main" onclick={() => kw.go({ place: 'settings' })}>{t('Add a provider in Settings')}</button></div>
 		{:else}
-			{#if kept.text || writing}<div class="written" aria-busy={writing}>{kept.text || 'Thinking about it'}</div>{/if}
+			{#if kept.text || writing}<div class="written" aria-busy={writing}>{kept.text || t('Thinking about it')}</div>{/if}
 			<div class="row">
-				{#if writing}<button class="btn" onclick={stop}>Stop</button>
+				{#if writing}<button class="btn" onclick={stop}>{t('Stop')}</button>
 				{:else}
-					{#if kept.text}<button class="btn main" onclick={keep}>Save as a note</button>{/if}
-					<button class="btn" onclick={() => compose(kept.asked)}>Write it again</button>
+					{#if kept.text}<button class="btn main" onclick={keep}>{t('Save as a note')}</button>{/if}
+					<button class="btn" onclick={() => compose(kept.asked)}>{t('Write it again')}</button>
 				{/if}
-				<span class="small quiet">Sends your request and your labels with their descriptions to {host(kw.provider.url)}, and no notes</span>
+				<span class="small quiet">{t('Sends your request and your labels with their descriptions to {host}, and no notes', { host: host(kw.provider.url) })}</span>
 			</div>
 		{/if}
 	</div>
@@ -124,16 +125,16 @@
 	<div class="answer">
 		<h2 aria-live="polite">{answerLine({ ...a, count: a.notes.length })}</h2>
 		{#if a.found === 'nothing'}
-			<p class="quiet">Try other words, a label name, or a time like “next week” or “{year}”.</p>
+			<p class="quiet">{t('Try other words, a label name, or a time like “next week” or “{year}”.', { year })}</p>
 		{:else}
 			{#if kw.provider}
 				{#if kept.text || writing}
-					<div class="written" aria-live="polite" aria-busy={writing}>{kept.text || 'Reading your notes'}</div>
+					<div class="written" aria-live="polite" aria-busy={writing}>{kept.text || t('Reading your notes')}</div>
 				{/if}
 				<div class="row">
-					{#if writing}<button class="btn" onclick={stop}>Stop</button>
-					{:else}<button class="btn" onclick={write}>{kept.text ? 'Write it again' : `Summarize with ${kw.provider.model}`}</button>{/if}
-					<span class="small quiet">{kept.used && kept.used < a.notes.length ? `Only the first ${kept.used} notes fit into the question` : `Sends these notes to ${host(kw.provider.url)}`}</span>
+					{#if writing}<button class="btn" onclick={stop}>{t('Stop')}</button>
+					{:else}<button class="btn" onclick={write}>{kept.text ? t('Write it again') : t('Summarize with {model}', { model: kw.provider.model })}</button>{/if}
+					<span class="small quiet">{kept.used && kept.used < a.notes.length ? t('Only the first {n} notes fit into the question', { n: kept.used }) : t('Sends these notes to {host}', { host: host(kw.provider.url) })}</span>
 				</div>
 			{/if}
 			<ol>
@@ -147,7 +148,7 @@
 								{#if n.title && n.body.trim()}<span class="text">{n.body.trim().slice(0, 280)}</span>{/if}
 								<span class="meta">
 									{#if l}<span class="label"><Leaf color={l.color} />{l.name}</span>{/if}
-									{#if n.done && l?.checkable}<span>Done</span>{:else if n.due}<span class={{ error: n.due < kw.today }}>{dueWords(n.due, kw.today)}</span>{:else}<span>{ago(n.updated_at)}</span>{/if}
+									{#if n.done && l?.checkable}<span>{t('Done')}</span>{:else if n.due}<span class={{ error: n.due < kw.today }}>{dueWords(n.due, kw.today)}</span>{:else}<span>{ago(n.updated_at)}</span>{/if}
 								</span>
 							</span>
 						</button>
@@ -158,13 +159,13 @@
 	</div>
 {:else}
 	<div class="answer">
-		<h2>Find it in my notes</h2>
-		<p class="quiet">Works on this device, without AI. It knows your labels, dates, and English or Indonesian words for time.</p>
+		<h2>{t('Find it in my notes')}</h2>
+		<p class="quiet">{t('Works on this device, without AI. It knows your labels, dates, and English or Indonesian words for time.')}</p>
 		<div class="examples">{#each examples as x (x)}<button class="btn" onclick={() => ask(x)}>{x}</button>{/each}</div>
 	</div>
 	<div class="answer">
-		<h2>Write something new</h2>
-		<p class="quiet">A recipe, a plan, a list. Your AI provider writes it, and it becomes a note that you can change.</p>
+		<h2>{t('Write something new')}</h2>
+		<p class="quiet">{t('A recipe, a plan, a list. Your AI provider writes it, and it becomes a note that you can change.')}</p>
 		<div class="examples">{#each wishes as x (x)}<button class="btn" onclick={() => compose(x)}>{x}</button>{/each}</div>
 	</div>
 {/if}

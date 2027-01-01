@@ -2,7 +2,7 @@
   "$schema": "../gen/schemas/mobile-schema.json",
   "identifier": "phone",
   "description": "The camera, only to scan the pairing code.",
-  "platforms": ["android"],
+  "platforms": ["android", "iOS"],
   "windows": ["main"],
   "permissions": ["barcode-scanner:allow-scan", "barcode-scanner:allow-cancel", "barcode-scanner:allow-request-permissions", "barcode-scanner:allow-check-permissions", "barcode-scanner:allow-open-app-settings"]
 }

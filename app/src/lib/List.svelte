@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Pin, Plus, RefreshCw, Search, X } from '@lucide/svelte';
 	import { api } from './api';
+	import { t } from './i18n.svelte';
 	import { kw } from './kw.svelte';
 	import Garden from './Garden.svelte';
 	import Leaf from './Leaf.svelte';
@@ -12,7 +13,7 @@
 	let timer: ReturnType<typeof setTimeout>;
 	const trash = $derived(kw.route.place === 'trash');
 	const here = $derived(kw.label(kw.route.label));
-	const title = $derived(trash ? 'Trash' : (here?.name ?? (kw.route.label ? 'No label' : 'All notes')));
+	const title = $derived(trash ? t('Trash') : (here?.name ?? (kw.route.label ? t('No label') : t('All notes'))));
 
 	function typed() {
 		clearTimeout(timer);
@@ -50,17 +51,17 @@
 		<div class="top">
 			<h1>{title}</h1>
 			{#if kw.target}
-				<button class="icon phone" aria-label="Sync now" disabled={kw.syncing} onclick={() => kw.sync(true)}><RefreshCw size={18} strokeWidth={1.5} /></button>
+				<button class="icon phone" aria-label={t('Sync now')} disabled={kw.syncing} onclick={() => kw.sync(true)}><RefreshCw size={18} strokeWidth={1.5} /></button>
 			{/if}
 		</div>
 		<div class="search">
 			<Search size={16} strokeWidth={1.5} />
-			<input id="search" bind:this={box} bind:value={kw.query} oninput={typed} placeholder="Search" aria-label="Search {title}" autocomplete="off" />
-			{#if kw.query}<button class="icon" aria-label="Clear the search" onclick={clear}><X size={16} strokeWidth={1.5} /></button>{/if}
+			<input id="search" bind:this={box} bind:value={kw.query} oninput={typed} placeholder={t('Search')} aria-label={t('Search {title}', { title })} autocomplete="off" />
+			{#if kw.query}<button class="icon" aria-label={t('Clear the search')} onclick={clear}><X size={16} strokeWidth={1.5} /></button>{/if}
 		</div>
 		{#if !trash}
 			<div class="chips">
-				<button aria-pressed={!kw.route.label} onclick={() => kw.go({ place: 'notes' }, true)}>All</button>
+				<button aria-pressed={!kw.route.label} onclick={() => kw.go({ place: 'notes' }, true)}>{t('All')}</button>
 				{#each kw.labels as l (l.id)}
 					<button aria-pressed={kw.route.label === l.id} {@attach (el) => { if (kw.route.label === l.id) el.scrollIntoView({ inline: 'center', block: 'nearest' }); }} onclick={() => kw.go({ place: 'notes', label: l.id }, true)}><Leaf color={l.color} />{l.name}</button>
 				{/each}
@@ -71,22 +72,22 @@
 	<div class="rows">
 		{#if kw.loaded && !kw.error && !trash && !kw.route.label && !kw.query}<div class="home"><Garden /></div>{/if}
 		{#if kw.error}
-			<div class="none"><p class="error">{kw.error}</p><button class="btn" onclick={() => kw.reload()}>Try again</button></div>
+			<div class="none"><p class="error">{kw.error}</p><button class="btn" onclick={() => kw.reload()}>{t('Try again')}</button></div>
 		{:else if kw.loaded && !kw.rows.length}
 			<div class={['none', { first: !kw.query && !trash && !here }]}>
 				<Teacher mood={kw.query ? 'thinking' : trash ? 'sleepy' : 'happy'} size={96} />
 				{#if kw.query}
-					<p>No note has “{kw.query}”{here ? ` in ${here.name}` : ''}</p>
-					{#if here}<button class="btn" onclick={() => { const q = kw.query; kw.go({ place: 'notes' }, true); kw.query = q; void kw.load(); }}>Search all notes</button>{/if}
+					<p>{here ? t('No note has “{query}” in {label}', { query: kw.query, label: here.name }) : t('No note has “{query}”', { query: kw.query })}</p>
+					{#if here}<button class="btn" onclick={() => { const q = kw.query; kw.go({ place: 'notes' }, true); kw.query = q; void kw.load(); }}>{t('Search all notes')}</button>{/if}
 				{:else if trash}
-					<p>The trash is empty. Deleted notes stay here for 30 days.</p>
+					<p>{t('The trash is empty. Deleted notes stay here for 30 days.')}</p>
 				{:else if here}
-					<p>{here.description || `Nothing in ${here.name} yet.`}</p>
-					<button class="btn" onclick={() => kw.compose()}>Write the first one</button>
+					<p>{here.description || t('Nothing in {label} yet.', { label: here.name })}</p>
+					<button class="btn" onclick={() => kw.compose()}>{t('Write the first one')}</button>
 				{:else}
-					<p>Write something down. You can give it a label now, later or never.</p>
-					<p class="small quiet wide">Ctrl N starts a note. Ctrl K searches.</p>
-					<button class="btn" onclick={() => kw.compose()}>Write a note</button>
+					<p>{t('Write something down. You can give it a label now, later or never.')}</p>
+					<p class="small quiet wide">{t('Ctrl N starts a note. Ctrl K searches.')}</p>
+					<button class="btn" onclick={() => kw.compose()}>{t('Write a note')}</button>
 				{/if}
 			</div>
 		{/if}
@@ -94,9 +95,9 @@
 			{const l = $derived(kw.label(r.label_id))}
 			{const first = $derived(r.excerpt.trimStart().split('\n')[0])}
 			<div style:--c={l?.color ?? 'var(--control)'} class={['row', { on: kw.route.note === r.id, done: r.done && l?.checkable }]}>
-				{#if l?.checkable && !trash}<Tick done={r.done} label="{r.title || first}: done" onchange={(d) => kw.tick(r.id, d)} />{/if}
+				{#if l?.checkable && !trash}<Tick done={r.done} label={t('{title}: done', { title: r.title || first })} onchange={(d) => kw.tick(r.id, d)} />{/if}
 				<button class="open" aria-current={kw.route.note === r.id} onclick={() => kw.open(r.id)}>
-					<span class="title">{r.title || first}{#if r.pinned}<Pin size={14} strokeWidth={1.5} aria-label="Pinned" />{/if}</span>
+					<span class="title">{r.title || first}{#if r.pinned}<Pin size={14} strokeWidth={1.5} aria-label={t('Pinned')} />{/if}</span>
 					{#if r.title && first}<span class="text">{r.excerpt.replace(/\s+/g, ' ')}</span>{/if}
 					<span class="meta">
 						{#if l && !here}<span class="label"><Leaf color={l.color} />{l.name}</span>{/if}
@@ -110,11 +111,11 @@
 	{#if trash && kw.rows.length}
 		<footer>
 			{#if sure}
-				<button class="btn bad" onclick={() => { sure = false; void empty(); }}>Delete all for good</button><button class="btn" onclick={() => (sure = false)}>Keep them</button>
-			{:else}<button class="btn" onclick={() => (sure = true)}>Empty trash</button>{/if}
+				<button class="btn bad" onclick={() => { sure = false; void empty(); }}>{t('Delete all for good')}</button><button class="btn" onclick={() => (sure = false)}>{t('Keep them')}</button>
+			{:else}<button class="btn" onclick={() => (sure = true)}>{t('Empty trash')}</button>{/if}
 		</footer>
 	{/if}
-	{#if !trash}<button class="new" aria-label="New note" onclick={() => kw.compose()}><Plus size={24} strokeWidth={2} /></button>{/if}
+	{#if !trash}<button class="new" aria-label={t('New note')} onclick={() => kw.compose()}><Plus size={24} strokeWidth={2} /></button>{/if}
 </section>
 
 <style>

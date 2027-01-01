@@ -1,4 +1,5 @@
 import { api, type Count, type Filter, type Label, type Overview, type Row } from './api';
+import { t, told } from './i18n.svelte';
 import { localDay } from './words';
 
 export type Place = 'notes' | 'ask' | 'labels' | 'settings' | 'trash';
@@ -117,7 +118,7 @@ class Kw {
 			this.more = rows.length === limit;
 			this.error = '';
 		} catch (e) {
-			if (mine === this.#ask) this.error = String(e);
+			if (mine === this.#ask) this.error = told(e);
 		}
 		this.loaded = true;
 	}
@@ -128,7 +129,7 @@ class Kw {
 			this.garden = o.garden;
 			[this.labels, this.counts, this.peers, this.provider, this.phone] = [o.labels, o.counts, o.peers, o.provider, o.phone];
 		} catch (e) {
-			[this.error, this.loaded] = [String(e), true];
+			[this.error, this.loaded] = [told(e), true];
 			return;
 		}
 		await this.load();
@@ -151,7 +152,7 @@ class Kw {
 		try {
 			return await work();
 		} catch (e) {
-			this.say(String(e), { bad: true });
+			this.say(told(e), { bad: true });
 		}
 	}
 
@@ -170,7 +171,7 @@ class Kw {
 		if (!ok) return;
 		if (this.route.note === id) this.close();
 		this.changed();
-		this.say('Moved to trash', { action: 'Undo', run: () => void this.restore(id) });
+		this.say(t('Moved to trash'), { action: t('Undo'), run: () => void this.restore(id) });
 	}
 
 	async restore(id: string) {
@@ -199,10 +200,10 @@ class Kw {
 				await this.reload();
 				this.refreshEditor();
 			}
-			if (loud && r) this.say(r.received + r.sent ? `${r.received} received, ${r.sent} sent` : 'Everything is up to date');
+			if (loud && r) this.say(r.received + r.sent ? t('{received} received, {sent} sent', { received: r.received, sent: r.sent }) : t('Everything is up to date'));
 			this.peers = (await api.overview(this.today)).peers;
 		} catch (e) {
-			this.syncError = String(e);
+			this.syncError = told(e);
 			if (loud) this.say(this.syncError, { bad: true });
 		}
 		this.syncing = false;

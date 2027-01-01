@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { api, type Plan } from './api';
 	import Import from './Import.svelte';
+	import { lang, setLang, t, told, type Lang } from './i18n.svelte';
 	import { kw } from './kw.svelte';
 	import Leaf from './Leaf.svelte';
 	import { applyTheme, theme, type Theme } from './theme';
@@ -10,6 +11,8 @@
 	// ---- theme
 	let look = $state<Theme>(theme());
 	const looks: [Theme, string][] = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']];
+
+	const langs: [Lang, string][] = [['en', 'English'], ['id', 'Bahasa Indonesia']];
 
 	// ---- Excel
 	let plan = $state<Plan | null>(null);
@@ -20,7 +23,7 @@
 		working = 'export';
 		await kw.flush();
 		if (await kw.attempt(() => api.exportExcel(labels, localDay()))) {
-			kw.say('Excel file saved');
+			kw.say(t('Excel file saved'));
 			choosing = false;
 		}
 		working = '';
@@ -41,13 +44,13 @@
 		// The phone used the code, so it is not needed any more.
 		if (code && kw.peers.length > known) {
 			code = null;
-			kw.say(`${kw.peers.at(-1)?.name} is connected`);
+			kw.say(t('{name} is connected', { name: kw.peers.at(-1)!.name }));
 		}
 	});
 	async function show() {
 		syncError = '';
 		known = kw.peers.length;
-		try { code = await api.invite(); } catch (e) { syncError = String(e); }
+		try { code = await api.invite(); } catch (e) { syncError = told(e); }
 	}
 	async function pair(link: string) {
 		syncError = '';
@@ -57,7 +60,7 @@
 			await kw.reload();
 			await kw.sync(true);
 			syncError = kw.syncError;
-		} catch (e) { syncError = String(e); }
+		} catch (e) { syncError = told(e); }
 	}
 	async function scan() {
 		syncError = '';
@@ -65,7 +68,7 @@
 			const s = await import('@tauri-apps/plugin-barcode-scanner');
 			let p = await s.checkPermissions();
 			if (p !== 'granted') p = await s.requestPermissions();
-			if (p !== 'granted') { [syncError, pasting] = ['KW may not use the camera. Allow it in the Android settings, or paste the code.', true]; return; }
+			if (p !== 'granted') { [syncError, pasting] = [t('KW may not use the camera. Allow it in the settings of your phone, or paste the code.'), true]; return; }
 			document.documentElement.dataset.scan = '';
 			// Back closes the camera, like a screen of its own.
 			history.pushState(null, '');
@@ -78,11 +81,11 @@
 		} catch (e) {
 			if ('scan' in document.documentElement.dataset) history.back();
 			delete document.documentElement.dataset.scan;
-			syncError = String(e);
+			syncError = told(e);
 		}
 	}
 	async function copy() {
-		await navigator.clipboard.writeText(code!.link).then(() => kw.say('Code copied'), () => kw.say('The code could not be copied', { bad: true }));
+		await navigator.clipboard.writeText(code!.link).then(() => kw.say(t('Code copied')), () => kw.say(t('The code could not be copied'), { bad: true }));
 	}
 	async function forget(id: string) {
 		await kw.attempt(() => api.forget(id));
@@ -116,86 +119,90 @@
 			key = '';
 			hasKey = await api.hasKey();
 			await kw.reload();
-			kw.say(remove ? 'AI provider removed' : 'AI provider saved');
-		} catch (e) { aiError = String(e); }
+			kw.say(remove ? t('AI provider removed') : t('AI provider saved'));
+		} catch (e) { aiError = told(e); }
 	}
 </script>
 
-<div class="scan"><p>Point the camera at the code on your PC</p><button class="btn" onclick={() => history.back()}>Cancel</button></div>
+<div class="scan"><p>{t('Point the camera at the code on your PC')}</p><button class="btn" onclick={() => history.back()}>{t('Cancel')}</button></div>
 
-<h1>Settings</h1>
+<h1>{t('Settings')}</h1>
 
 <section>
-	<h2 id="look">Appearance</h2>
+	<h2 id="look">{t('Appearance')}</h2>
 	<div class="looks" role="radiogroup" aria-labelledby="look">
-		{#each looks as [v, name] (v)}<label><input class="sr" type="radio" name="look" value={v} bind:group={look} onchange={() => applyTheme(look)} /><span>{name}</span></label>{/each}
+		{#each looks as [v, name] (v)}<label><input class="sr" type="radio" name="look" value={v} bind:group={look} onchange={() => applyTheme(look)} /><span>{t(name)}</span></label>{/each}
+	</div>
+	<h2 id="lang">{t('Language')}</h2>
+	<div class="looks" role="radiogroup" aria-labelledby="lang">
+		{#each langs as [v, name] (v)}<label><input class="sr" type="radio" name="lang" value={v} checked={lang() === v} onchange={() => setLang(v)} /><span lang={v}>{name}</span></label>{/each}
 	</div>
 </section>
 
 <section>
 	<h2>Excel</h2>
-	<p class="quiet">One sheet for each label. Change the file in Excel or LibreOffice, or take it to another device, then import it. KW shows you what changes first, and makes a backup.</p>
+	<p class="quiet">{t('One sheet for each label. Change the file in Excel or LibreOffice, or take it to another device, then import it. KW shows you what changes first, and makes a backup.')}</p>
 	{#if plan}<Import {plan} onclose={() => (plan = null)} />{:else}
 		<div class="row">
-			<button class="btn" disabled={!!working} onclick={() => exportAll(null)}>Export all notes</button>
-			<button class="btn" disabled={!!working} aria-expanded={choosing} onclick={() => (choosing = !choosing)}>Export some labels</button>
-			<button class="btn" disabled={!!working} onclick={readFile}>{working === 'import' ? 'Reading the file' : 'Import a file'}</button>
+			<button class="btn" disabled={!!working} onclick={() => exportAll(null)}>{t('Export all notes')}</button>
+			<button class="btn" disabled={!!working} aria-expanded={choosing} onclick={() => (choosing = !choosing)}>{t('Export some labels')}</button>
+			<button class="btn" disabled={!!working} onclick={readFile}>{working === 'import' ? t('Reading the file') : t('Import a file')}</button>
 		</div>
 		{#if choosing}
 			<div class="choose">
 				{#each kw.labels as l (l.id)}<label><input type="checkbox" value={l.id} bind:group={chosen} /><Leaf color={l.color} />{l.name}</label>{/each}
-				<button class="btn main" disabled={!chosen.length || !!working} onclick={() => exportAll($state.snapshot(chosen))}>Export</button>
+				<button class="btn main" disabled={!chosen.length || !!working} onclick={() => exportAll($state.snapshot(chosen))}>{t('Export')}</button>
 			</div>
 		{/if}
 	{/if}
 </section>
 
 <section>
-	<h2>Sync over Wi-Fi</h2>
+	<h2>{t('Sync over Wi-Fi')}</h2>
 	{#each kw.peers as p (p.id)}
 		<div class="peer">
-			<span class="grow"><strong>{p.name}</strong><span class="small quiet">{p.last_sync ? `Last sync ${ago(p.last_sync)}` : 'Not synced yet'}</span></span>
-			{#if p.target}<button class="btn" disabled={kw.syncing} onclick={() => kw.sync(true)}>{kw.syncing ? 'Syncing' : 'Sync now'}</button>{/if}
-			<button class="btn bad" onclick={() => forget(p.id)}>Remove</button>
+			<span class="grow"><strong>{p.name}</strong><span class="small quiet">{p.last_sync ? t('Last sync {ago}', { ago: ago(p.last_sync) }) : t('Not synced yet')}</span></span>
+			{#if p.target}<button class="btn" disabled={kw.syncing} onclick={() => kw.sync(true)}>{kw.syncing ? t('Syncing') : t('Sync now')}</button>{/if}
+			<button class="btn bad" onclick={() => forget(p.id)}>{t('Remove')}</button>
 		</div>
 	{/each}
 	{#if kw.phone}
 		{#if !kw.target}
-			<p class="quiet">On your PC, open KW, go to Settings and choose “Connect a phone”. Then scan the code. Both devices must be in the same Wi-Fi.</p>
-			<div class="row"><button class="btn main" onclick={scan}>Scan the code</button><button class="btn" onclick={() => (pasting = !pasting)}>Paste the code</button></div>
-		{:else}<p class="quiet small">KW syncs when you open it and after you write. The notes stay in your own network.</p>{/if}
+			<p class="quiet">{t('On your PC, open KW, go to Settings and choose “Connect a phone”. Then scan the code. Both devices must be in the same Wi-Fi.')}</p>
+			<div class="row"><button class="btn main" onclick={scan}>{t('Scan the code')}</button><button class="btn" onclick={() => (pasting = !pasting)}>{t('Paste the code')}</button></div>
+		{:else}<p class="quiet small">{t('KW syncs when you open it and after you write. The notes stay in your own network.')}</p>{/if}
 	{:else if code}
 		<div class="code">
-			<div class="qr" role="img" aria-label="Pairing code">{@html code.svg}</div>
+			<div class="qr" role="img" aria-label={t('Pairing code')}>{@html code.svg}</div>
 			<div class="steps">
-				<p>In KW on your phone, open Settings and choose “Scan the code”. It works for 10 minutes.</p>
-				<p class="small quiet">If the phone finds nothing, the firewall of this PC may block it. This lets your home network in:</p>
+				<p>{t('In KW on your phone, open Settings and choose “Scan the code”. It works for 10 minutes.')}</p>
+				<p class="small quiet">{t('If the phone finds nothing, the firewall of this PC may block it. This lets your home network in:')}</p>
 				<code>sudo ufw allow from {code.address.split('.').slice(0, 3).join('.')}.0/24 to any port {code.address.split(':')[1]}</code>
-				<div class="row"><button class="btn" onclick={copy}>Copy the code</button><button class="btn" onclick={() => (code = null)}>Close</button></div>
+				<div class="row"><button class="btn" onclick={copy}>{t('Copy the code')}</button><button class="btn" onclick={() => (code = null)}>{t('Close')}</button></div>
 			</div>
 		</div>
 	{:else}
-		{#if !kw.peers.length}<p class="quiet">Your phone and this PC exchange notes directly, encrypted, without a cloud.</p>{/if}
-		<div class="row"><button class="btn" onclick={show}>Connect a phone</button><button class="btn" onclick={() => (pasting = !pasting)}>Paste a code from another PC</button></div>
+		{#if !kw.peers.length}<p class="quiet">{t('Your phone and this PC exchange notes directly, encrypted, without a cloud.')}</p>{/if}
+		<div class="row"><button class="btn" onclick={show}>{t('Connect a phone')}</button><button class="btn" onclick={() => (pasting = !pasting)}>{t('Paste a code from another PC')}</button></div>
 	{/if}
 	{#if pasting}
-		<form class="line" onsubmit={(e) => (e.preventDefault(), pair(pasted))}><input class="field" bind:value={pasted} placeholder="kw://pair" aria-label="Pairing code" autocomplete="off" /><button class="btn main" disabled={!pasted.trim()}>Connect</button></form>
+		<form class="line" onsubmit={(e) => (e.preventDefault(), pair(pasted))}><input class="field" bind:value={pasted} placeholder="kw://pair" aria-label={t('Pairing code')} autocomplete="off" /><button class="btn main" disabled={!pasted.trim()}>{t('Connect')}</button></form>
 	{/if}
 	{#if syncError}<p class="error">{syncError}</p>{/if}
 </section>
 
 <section>
-	<h2>AI provider</h2>
-	<p class="quiet">Optional. Ask already finds your notes without it. With a provider, it can also sum up what it found, or write a new note for you. Things go there only when you press a button, and each button says what it sends.</p>
+	<h2>{t('AI provider')}</h2>
+	<p class="quiet">{t('Optional. Ask already finds your notes without it. With a provider, it can also sum up what it found, or write a new note for you. Things go there only when you press a button, and each button says what it sends.')}</p>
 	<form onsubmit={(e) => (e.preventDefault(), saveAi())}>
 		<div class="row">{#each presets as p (p.name)}<button type="button" class="btn" aria-pressed={url === p.url} onclick={() => { url = p.url; if (p.model) model = p.model; }}>{p.name}</button>{/each}</div>
-		<label>Address<input class="field" type="url" bind:value={url} placeholder="https://example.com/v1" autocomplete="off" /></label>
-		<label>Model<input class="field" bind:value={model} placeholder="The name that the provider uses" autocomplete="off" autocapitalize="off" /></label>
-		<label>Key<input class="field" type="password" bind:value={key} placeholder={hasKey ? 'A key is saved. Write here to replace it' : 'Empty if it needs none, like Ollama'} autocomplete="off" /></label>
-		{#if session}<p class="error small">{kw.phone ? 'Android did not accept the key' : 'KWallet is off or locked'}, so KW forgets the key when you close it.{kw.phone ? '' : ' Turn KWallet on in the System Settings and save again to keep it.'}</p>
-		{:else}<p class="small quiet">The key goes into {kw.phone ? 'the Android Keystore' : 'KWallet'}, never into a file of KW.</p>{/if}
+		<label>{t('Address')}<input class="field" type="url" bind:value={url} placeholder="https://example.com/v1" autocomplete="off" /></label>
+		<label>{t('Model')}<input class="field" bind:value={model} placeholder={t('The name that the provider uses')} autocomplete="off" autocapitalize="off" /></label>
+		<label>{t('Key')}<input class="field" type="password" bind:value={key} placeholder={hasKey ? t('A key is saved. Write here to replace it') : t('Empty if it needs none, like Ollama')} autocomplete="off" /></label>
+		{#if session}<p class="error small">{kw.phone ? t('Your phone did not accept the key, so KW forgets the key when you close it.') : t('KWallet is off or locked, so KW forgets the key when you close it. Turn KWallet on in the System Settings and save again to keep it.')}</p>
+		{:else}<p class="small quiet">{kw.phone ? t('The key goes into the key store of your phone, never into a file of KW.') : t('The key goes into KWallet, never into a file of KW.')}</p>{/if}
 		{#if aiError}<p class="error">{aiError}</p>{/if}
-		<div class="row"><button class="btn main" disabled={!url.trim()}>Save</button>{#if kw.provider}<button type="button" class="btn bad" onclick={() => saveAi(true)}>Remove</button>{/if}</div>
+		<div class="row"><button class="btn main" disabled={!url.trim()}>{t('Save')}</button>{#if kw.provider}<button type="button" class="btn bad" onclick={() => saveAi(true)}>{t('Remove')}</button>{/if}</div>
 	</form>
 </section>
 

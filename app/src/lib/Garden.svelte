@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { locale, t } from './i18n.svelte';
 	import { kw } from './kw.svelte';
 	import Teacher from './Teacher.svelte';
 	import { cheer } from './words';
@@ -6,11 +7,11 @@
 	let { big = false }: { big?: boolean } = $props();
 	const open = $derived(kw.counts.reduce((n, c) => n + c.open, 0));
 	const says = $derived(cheer({ ...kw.garden, open, today: kw.today, hour: new Date().getHours() }));
-	const letter = (d: string) => new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
-	const words = (d: { flowers: number; wrote: boolean }) => (d.flowers ? `${d.flowers} finished` : d.wrote ? 'you wrote something' : 'nothing yet');
+	const letter = (d: string) => new Intl.DateTimeFormat(locale(), { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
+	const words = (d: { flowers: number; wrote: boolean }) => (d.flowers ? t('{n} finished', { n: d.flowers }) : d.wrote ? t('you wrote something') : t('nothing yet'));
 </script>
 
-<section class={['garden', { big }]} aria-label="Your week">
+<section class={['garden', { big }]} aria-label={t('Your week')}>
 	<div class="talk">
 		{#key says.mood}<Teacher mood={says.mood} size={big ? 148 : 84} />{/key}
 		<p class="bubble">{says.text}</p>
@@ -37,7 +38,7 @@
 			</li>
 		{/each}
 	</ol>
-	<p class="sum"><strong>{kw.garden.streak}</strong> {kw.garden.streak === 1 ? 'day' : 'days'} in a row<strong>{kw.garden.total}</strong> {kw.garden.total === 1 ? 'flower' : 'flowers'} so far</p>
+	<p class="sum"><strong>{kw.garden.streak}</strong> {kw.garden.streak === 1 ? t('day in a row') : t('days in a row')}<strong>{kw.garden.total}</strong> {kw.garden.total === 1 ? t('flower so far') : t('flowers so far')}</p>
 </section>
 
 <style>

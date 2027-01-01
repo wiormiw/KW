@@ -1,0 +1,24 @@
+# Only says whether KW still builds for the iPhone. It signs and publishes nothing, so it needs no key.
+name: iOS build
+on:
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install -g pnpm
+      - run: rustup update stable && rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm tauri ios init --ci
+      - run: pnpm tauri ios build --debug --no-sign --target aarch64-sim --ci

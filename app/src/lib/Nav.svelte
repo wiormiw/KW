@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { MessageCircleQuestionMark, NotebookText, Plus, RefreshCw, Settings, Tags, Trash2 } from '@lucide/svelte';
+	import { t } from './i18n.svelte';
 	import { kw, type Route } from './kw.svelte';
 	import Leaf from './Leaf.svelte';
 	import Teacher from './Teacher.svelte';
@@ -17,13 +18,13 @@
 	<div class="head">
 		<span class="name"><Teacher size={30} />KW</span>
 		{#if kw.target}
-			<button class="icon" aria-label="Sync now" title={kw.syncError || 'Sync now'} disabled={kw.syncing} onclick={() => kw.sync(true)}><RefreshCw size={18} strokeWidth={1.5} /></button>
+			<button class="icon" aria-label={t('Sync now')} title={kw.syncError || t('Sync now')} disabled={kw.syncing} onclick={() => kw.sync(true)}><RefreshCw size={18} strokeWidth={1.5} /></button>
 		{/if}
 	</div>
-	<button class="btn main" onclick={() => kw.compose()}><Plus size={18} strokeWidth={2} />New note</button>
+	<button class="btn main" onclick={() => kw.compose()}><Plus size={18} strokeWidth={2} />{t('New note')}</button>
 	<div class="group">
 		<button class="item" aria-current={on({ place: 'notes' })} onclick={() => kw.go({ place: 'notes' })}>
-			<span class="mark"><NotebookText size={16} strokeWidth={1.5} /></span><span class="text">All notes</span><span class="n">{kw.total || ''}</span>
+			<span class="mark"><NotebookText size={16} strokeWidth={1.5} /></span><span class="text">{t('All notes')}</span><span class="n">{kw.total || ''}</span>
 		</button>
 		{#each kw.labels as l (l.id)}
 			{const c = $derived(kw.count(l.id))}
@@ -34,21 +35,21 @@
 		{/each}
 		{#if kw.count(null)?.total}
 			<button class="item" aria-current={on({ place: 'notes', label: 'none' })} onclick={() => kw.go({ place: 'notes', label: 'none' })}>
-				<span class="mark"><Leaf /></span><span class="text">No label</span><span class="n">{kw.count(null)?.total}</span>
+				<span class="mark"><Leaf /></span><span class="text">{t('No label')}</span><span class="n">{kw.count(null)?.total}</span>
 			</button>
 		{/if}
 	</div>
 	<div class="group last">
 		{#each places as { place, text, Icon } (place)}
-			<button class="item" aria-current={on({ place })} onclick={() => kw.go({ place })}><span class="mark"><Icon size={16} strokeWidth={1.5} /></span><span class="text">{text}</span></button>
+			<button class="item" aria-current={on({ place })} onclick={() => kw.go({ place })}><span class="mark"><Icon size={16} strokeWidth={1.5} /></span><span class="text">{t(text)}</span></button>
 		{/each}
 	</div>
 </nav>
 
 <nav class="bar" aria-label="KW">
-	<button aria-current={kw.route.place === 'notes' ? 'page' : undefined} onclick={() => kw.go({ place: 'notes' })}><span class="pill"><NotebookText size={22} strokeWidth={1.75} /></span>Notes</button>
+	<button aria-current={kw.route.place === 'notes' ? 'page' : undefined} onclick={() => kw.go({ place: 'notes' })}><span class="pill"><NotebookText size={22} strokeWidth={1.75} /></span>{t('Notes')}</button>
 	{#each places as { place, text, Icon } (place)}
-		<button aria-current={on({ place })} onclick={() => kw.go({ place })}><span class="pill"><Icon size={22} strokeWidth={1.75} /></span>{text}</button>
+		<button aria-current={on({ place })} onclick={() => kw.go({ place })}><span class="pill"><Icon size={22} strokeWidth={1.75} /></span>{t(text)}</button>
 	{/each}
 </nav>
 

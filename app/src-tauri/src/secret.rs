@@ -1,4 +1,4 @@
-//! The key of the AI provider. It lives in the password store of the system (KWallet, GNOME Keyring, Android Keystore).
+//! The key of the AI provider. It lives in the password store of the system (KWallet, GNOME Keyring, Android Keystore, iOS Keychain).
 //! Without such a store it stays in memory until KW closes. It is never written to a file or to the notes database.
 
 use keyring_core::{Entry, Error};
@@ -12,6 +12,8 @@ fn entry() -> Result<Entry, Error> {
         keyring_core::set_default_store(zbus_secret_service_keyring_store::Store::new()?);
         #[cfg(target_os = "android")]
         keyring_core::set_default_store(android_native_keyring_store::Store::new()?);
+        #[cfg(target_os = "ios")]
+        keyring_core::set_default_store(apple_native_keyring_store::protected::Store::new()?);
     }
     Entry::new("KW", "ai-provider")
 }
