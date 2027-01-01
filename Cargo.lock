@@ -2363,7 +2363,7 @@ dependencies = [
 
 [[package]]
 name = "kw-app"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "android-native-keyring-store",
  "apple-native-keyring-store",
@@ -2384,7 +2384,7 @@ dependencies = [
 
 [[package]]
 name = "kw-cli"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "chrono",
  "kw-core",
@@ -2393,7 +2393,7 @@ dependencies = [
 
 [[package]]
 name = "kw-core"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "calamine",
  "if-addrs",
