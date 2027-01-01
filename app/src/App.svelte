@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { listen } from '@tauri-apps/api/event';
 	import { getCurrentWindow } from '@tauri-apps/api/window';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { api } from './lib/api';
 	import Ask from './lib/Ask.svelte';
 	import Editor from './lib/Editor.svelte';
@@ -10,12 +10,13 @@
 	import List from './lib/List.svelte';
 	import Nav from './lib/Nav.svelte';
 	import Settings from './lib/Settings.svelte';
+	import { drawn } from './lib/theme';
 
 	const split = $derived(kw.route.place === 'notes' || kw.route.place === 'trash');
 	const jump = (to: string) => (to === 'new' ? kw.compose() : (kw.go({ place: 'notes' }), kw.open(to)));
 
 	onMount(() => {
-		kw.start();
+		void kw.start().then(tick).then(drawn);
 		const w = getCurrentWindow();
 		void w.show().catch(() => {});
 		void listen('changed', () => (void kw.reload(), kw.refreshEditor()));

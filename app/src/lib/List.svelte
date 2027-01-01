@@ -147,7 +147,7 @@
 		.phone { display: inline-grid; }
 		.wide { display: none; }
 		.chips { display: flex; gap: 8px; overflow-x: auto; margin-inline: -16px; padding: 2px 16px; scrollbar-width: none; }
-		.chips button { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 40px; padding: 0 14px; border-radius: 10px; background: var(--raised); color: var(--ink-2); }
+		.chips button { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 40px; padding: 0 12px; border-radius: 10px; background: var(--raised); color: var(--ink-2); }
 		.chips button[aria-pressed='true'] { background: var(--leaf-wash); color: var(--ink); font-weight: 500; }
 		.rows { padding-bottom: 88px; }
 		.new { position: absolute; right: 16px; bottom: 16px; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 4px 20px 4px 20px; background: var(--leaf); color: var(--on-leaf); box-shadow: var(--shadow); }

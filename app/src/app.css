@@ -18,6 +18,7 @@
 	--pollen: #fff3c4;
 	--bad: #b42318;
 	--shadow: 0 8px 24px #0f1a1226;
+	--shadow-small: 0 1px 2px #0000001f;
 	--font: 'Figtree Variable', 'Noto Sans', system-ui, sans-serif;
 	--ease: cubic-bezier(0.22, 1, 0.36, 1);
 	--top: env(safe-area-inset-top, 0px);
@@ -52,7 +53,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 ::placeholder { color: var(--ink-3); opacity: 1; }
 * { scrollbar-color: var(--control) transparent; scrollbar-width: thin; }
 :focus-visible { outline: 2px solid var(--leaf-ink); outline-offset: 2px; }
-:disabled { opacity: 0.5; cursor: default; }
+:disabled { cursor: default; }
 
 .btn {
 	display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 16px; border-radius: 8px;
@@ -63,6 +64,8 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .btn.main { background: var(--leaf); color: var(--on-leaf); }
 .btn.main:hover:not(:disabled) { background: var(--leaf-deep); }
 .btn.bad { color: var(--bad); }
+.btn:disabled, .icon:disabled { background: var(--raised); color: var(--ink-3); }
+.icon:disabled { background: none; opacity: 0.5; }
 .icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; color: var(--ink-2); flex: none; transition: background-color 140ms var(--ease); }
 .icon:hover:not(:disabled) { background: var(--raised); color: var(--ink); }
 .icon[aria-pressed='true'] { color: var(--leaf-ink); background: var(--leaf-wash); }
@@ -72,7 +75,8 @@ textarea.field { resize: vertical; min-height: 72px; }
 .quiet { color: var(--ink-2); }
 .small { font-size: 13px; line-height: 1.5; }
 .error { color: var(--bad); }
-.page { height: 100%; overflow-y: auto; padding: calc(24px + var(--top)) 32px calc(48px + var(--bottom)); background: var(--paper); }
+/* The border does not scroll, so text never runs under the clock of the phone. */
+.page { height: 100%; overflow-y: auto; border-top: var(--top) solid var(--paper); padding: 24px 32px calc(48px + var(--bottom)); background: var(--paper); }
 .page > * { max-width: 680px; margin-inline: auto; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

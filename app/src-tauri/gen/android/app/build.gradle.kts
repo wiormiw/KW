@@ -38,7 +38,8 @@ android {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
         applicationId = "dev.wiormiw.kw"
         minSdk = 26
-        targetSdk = 37
+        // shortcut: 36, not 37. From 37 on, Android asks for a permission to reach the home network, and sync does not ask for it yet.
+        targetSdk = 36
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
     }

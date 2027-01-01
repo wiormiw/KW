@@ -145,7 +145,7 @@
 	.state.error { color: var(--bad); }
 	.again { text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
 	select, .due { height: 36px; border-radius: 8px; background-color: var(--raised); border: 0; padding: 0 10px; max-width: 180px; }
-	select { padding-right: 30px; text-overflow: ellipsis; }
+	select { padding-right: 32px; text-overflow: ellipsis; }
 	.due, .due label { display: inline-flex; align-items: center; gap: 8px; max-width: none; color: var(--ink-2); }
 	.due { position: relative; }
 	.due .icon { width: 28px; height: 28px; margin-right: -6px; }

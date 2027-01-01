@@ -2,7 +2,7 @@ import '@fontsource-variable/figtree/wght.css';
 import './app.css';
 import { mount } from 'svelte';
 import App from './App.svelte';
-import { applyTheme } from './lib/theme';
+import { startLook } from './lib/theme';
 
-applyTheme();
+startLook();
 mount(App, { target: document.getElementById('app')! });

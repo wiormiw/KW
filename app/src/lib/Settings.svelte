@@ -192,7 +192,7 @@
 	.line { flex-wrap: nowrap; }
 	.looks { display: inline-flex; justify-self: start; padding: 4px; gap: 4px; border-radius: 12px; background: var(--raised); }
 	.looks span { display: grid; place-items: center; min-height: 36px; padding: 0 20px; border-radius: 8px; cursor: pointer; color: var(--ink-2); }
-	.looks input:checked + span { background: var(--paper); color: var(--ink); font-weight: 500; box-shadow: 0 1px 2px #0000001f; }
+	.looks input:checked + span { background: var(--paper); color: var(--ink); font-weight: 500; box-shadow: var(--shadow-small); }
 	.looks input:focus-visible + span { outline: 2px solid var(--leaf-ink); }
 	.choose { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 	.choose label { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; }
@@ -201,7 +201,7 @@
 	.grow { flex: 1; display: grid; min-width: 140px; }
 	strong { font-weight: 500; }
 	.code { display: flex; flex-wrap: wrap; gap: 24px; }
-	.qr { width: 240px; height: 240px; border-radius: 12px; overflow: hidden; background: #ffffff; flex: none; }
+	.qr { width: 240px; height: 240px; border-radius: 12px; overflow: hidden; background: white; /* cameras need it, in both themes */ flex: none; }
 	.qr :global(svg) { display: block; width: 100%; height: 100%; }
 	.steps { flex: 1 1 260px; min-width: 0; display: grid; gap: 12px; align-content: start; }
 	code { padding: 8px 12px; border-radius: 8px; background: var(--raised); font-size: 13px; overflow-wrap: anywhere; user-select: all; }

@@ -55,6 +55,12 @@ It follows `PokemonInHome` where that fits: layers that depend in one direction,
 - The key goes into KWallet or the Android Keystore. (Owner: not in the app config.) If there is no password store, it stays in memory until KW closes, and KW says so.
 - A key never goes over plain `http://`, except to this device or the home network.
 
+## Android
+
+- It targets API 36, not 37. From 37 on, Android wants a permission before an app reaches the home network, and sync does not ask for it yet. This only matters for the Play Store, and KW does not go there.
+- No cloud backup of the app's data by Android. The notes leave the phone only through sync or Excel.
+- The splash stays until the notes are drawn, so there is no white flash in the dark theme.
+
 ## Look
 
 - The colors come from the sprites of Meganium in Gold, Silver and Crystal: leaf `#6BC618`, petal `#E76329` (Gold, Silver) in the light theme, and the magenta of Crystal in the dark theme, lighter so that it can be seen. (Owner: Meganium.)

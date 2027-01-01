@@ -68,6 +68,18 @@ applet/         the Plasma applet
 deploy/         install script, menu entry, systemd service
 ```
 
+## How fast
+
+Measured on 2027-01-01, on a laptop with a Ryzen (Cezanne). The phone is an emulator on that laptop (Android 16, its GPU), not a real phone.
+
+| | |
+|---|---|
+| Desktop, from start to window | 0.35 to 0.55 s |
+| Android, cold start to the list of notes | about 1 s |
+| Search in 3000 notes, from key to list (browser, sample data) | about 0.1 s |
+| `kw applet`, which the applet calls | 2 to 3 ms |
+| Size | desktop 20 MB, APK 17 MB |
+
 ## Work on it
 
 ```sh

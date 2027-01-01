@@ -49,7 +49,9 @@ class Kw {
 	start() {
 		addEventListener('popstate', () => this.#moved());
 		setInterval(() => (this.today = localDay()), 30_000);
-		void this.reload().then(() => this.syncSoon(0));
+		const first = this.reload();
+		void first.then(() => this.syncSoon(0));
+		return first;
 	}
 
 	#moved() {
