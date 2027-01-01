@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { picture, toDoc, toDraft, toSaved, webAddress } from '../src/lib/rich';
+import { getSchema } from '@tiptap/core';
+import { extensions, firstCursor, picture, toDoc, toDraft, toSaved, webAddress } from '../src/lib/rich';
 
 const p = (...content: object[]) => ({ type: 'paragraph', content });
 const t = (text: string, ...marks: object[]) => (marks.length ? { type: 'text', text, marks } : { type: 'text', text });
@@ -72,4 +73,12 @@ test('a picture is kept, and only real picture data is shown', () => {
 	expect(toDoc(saved)).toEqual(doc);
 	expect(picture(src)).toBe(src);
 	for (const bad of ['https://example.com/a.png', 'data:image/svg+xml;base64,PHN2Zz4=', 'data:text/html;base64,AAAA', null]) expect(picture(bad)).toBe(null);
+});
+
+test('a note that starts with a picture opens with the cursor beside it, so typing does not replace it', () => {
+	const image = { type: 'image', attrs: { src: 'data:image/png;base64,iVBORw0KGgo=' } };
+	const at = (...content: object[]) => firstCursor(getSchema(extensions()).nodeFromJSON(doc(...content))).toJSON();
+	expect(at(image, { type: 'paragraph' })).toEqual({ type: 'text', anchor: 2, head: 2 });
+	expect(at(image, image)).toEqual({ type: 'gapcursor', pos: 0 });
+	expect(at(p(t('x')), image)).toEqual({ type: 'text', anchor: 1, head: 1 });
 });

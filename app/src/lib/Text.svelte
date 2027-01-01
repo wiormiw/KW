@@ -7,7 +7,7 @@
 	import { Editor } from '@tiptap/core';
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { kw } from './kw.svelte';
-	import { ALIGN, BULLETS, COLORS, FONTS, LINES, NUMBERS, addPictures, block, clear, extensions, indent, listLook, sizeOf, style, toDoc, toSaved, webAddress, type Saved } from './rich';
+	import { ALIGN, BULLETS, COLORS, FONTS, LINES, NUMBERS, addPictures, block, clear, extensions, firstCursor, indent, listLook, sizeOf, style, toDoc, toSaved, webAddress, type Saved } from './rich';
 
 	type Props = { start: Saved; fallback: string; readonly: boolean; onchange: (s: Saved) => void };
 	let { start, fallback, readonly, onchange }: Props = $props();
@@ -52,6 +52,7 @@
 			onUpdate: ({ editor }) => onchange(toSaved(editor.getJSON())),
 			onTransaction: () => step++
 		});
+		editor.view.dispatch(editor.state.tr.setSelection(firstCursor(editor.state.doc)));
 		e = editor;
 		if (soon) focus();
 	});

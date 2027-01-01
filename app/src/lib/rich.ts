@@ -32,6 +32,9 @@ import Subscript from '@tiptap/extension-subscript';
 import Superscript from '@tiptap/extension-superscript';
 import { TextStyle } from '@tiptap/extension-text-style';
 import { MarkdownManager } from '@tiptap/markdown';
+import { GapCursor } from '@tiptap/pm/gapcursor';
+import type { Node as DocNode } from '@tiptap/pm/model';
+import { Selection } from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
 
 /** The name in the menu, and the font that is in the app. Arimo, Tinos, Cousine and Comic Neue stand in for fonts that are not free. */
@@ -195,6 +198,9 @@ const Picture = Node.create({
 	parseHTML: () => [{ tag: 'img[src^="data:image/"]' }],
 	renderHTML: ({ HTMLAttributes }) => ['img', { alt: 'Picture', ...HTMLAttributes }]
 });
+
+/** Without this, a note that starts with a picture opens with the picture selected, and the first letter replaces it. */
+export const firstCursor = (doc: DocNode): Selection => Selection.findFrom(doc.resolve(0), 1, true) ?? new GapCursor(doc.resolve(0));
 
 /** The longest side of a picture in a note, in pixels. */
 const SIDE = 1600;
