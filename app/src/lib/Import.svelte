@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { api, type Choice, type Plan } from './api';
+	import { t, told } from './i18n.svelte';
 	import { kw } from './kw.svelte';
 
 	let { plan, onclose }: { plan: Plan; onclose: () => void } = $props();
@@ -8,14 +9,14 @@
 	let busy = $state(false);
 	let error = $state('');
 
-	const some = (n: number, one: string, many: string) => (n ? [`${n} ${n === 1 ? one : many}`] : []);
+	const some = (n: number, one: string, many: string) => (n ? [t(n === 1 ? one : many, { n })] : []);
 	const lines = $derived([
-		...some(plan.new, 'new note', 'new notes'),
-		...some(plan.updated, 'note is newer in the file', 'notes are newer in the file'),
-		...some(plan.deleted, 'note moves to the trash', 'notes move to the trash'),
-		...some(plan.older, 'note is newer here and stays', 'notes are newer here and stay'),
-		...some(plan.unchanged, 'note is the same', 'notes are the same'),
-		...plan.new_labels.map((l) => `New label: ${l}`)
+		...some(plan.new, '{n} new note', '{n} new notes'),
+		...some(plan.updated, '{n} note is newer in the file', '{n} notes are newer in the file'),
+		...some(plan.deleted, '{n} note moves to the trash', '{n} notes move to the trash'),
+		...some(plan.older, '{n} note is newer here and stays', '{n} notes are newer here and stay'),
+		...some(plan.unchanged, '{n} note is the same', '{n} notes are the same'),
+		...plan.new_labels.map((l) => t('New label: {name}', { name: l }))
 	]);
 	const nothing = $derived(!plan.new && !plan.updated && !plan.deleted && !plan.conflicts.length && !plan.new_labels.length && !(restore && plan.in_trash));
 
@@ -27,39 +28,39 @@
 			await api.applyExcel($state.snapshot(choices), restore);
 			kw.changed();
 			kw.refreshEditor();
-			kw.say('Import finished');
+			kw.say(t('Import finished'));
 			onclose();
 		} catch (e) {
-			error = String(e);
+			error = told(e);
 		}
 		busy = false;
 	}
 </script>
 
 <div class="plan">
-	<h3>{nothing ? 'Nothing to import' : 'This is what the import does'}</h3>
+	<h3>{nothing ? t('Nothing to import') : t('This is what the import does')}</h3>
 	<ul>{#each lines as l (l)}<li>{l}</li>{/each}</ul>
 	{#if plan.in_trash}
-		<label class="check"><input type="checkbox" bind:checked={restore} /><span>Bring back {plan.in_trash} {plan.in_trash === 1 ? 'note' : 'notes'} that you deleted here</span></label>
+		<label class="check"><input type="checkbox" bind:checked={restore} /><span>{t(plan.in_trash === 1 ? 'Bring back {n} note that you deleted here' : 'Bring back {n} notes that you deleted here', { n: plan.in_trash })}</span></label>
 	{/if}
 	{#if plan.problems.length}
-		<div><p class="error">Please look at this</p><ul>{#each plan.problems as p, i (i)}<li>{p}</li>{/each}</ul></div>
+		<div><p class="error">{t('Please look at this')}</p><ul>{#each plan.problems as p, i (i)}<li>{told(p)}</li>{/each}</ul></div>
 	{/if}
 	{#each plan.conflicts as c (c.id)}
 		<fieldset>
-			<legend>{c.title || 'Untitled'} changed here and in the file</legend>
+			<legend>{t('{title} changed here and in the file', { title: c.title || t('Untitled') })}</legend>
 			<div class="sides">
-				{#each [['mine', 'Here', c.mine_title, c.mine], ['theirs', 'In the file', c.theirs_title, c.theirs]] as [v, name, title, text] (v)}
+				{#each [['mine', t('Here'), c.mine_title, c.mine], ['theirs', t('In the file'), c.theirs_title, c.theirs]] as [v, name, title, text] (v)}
 					<label><span><input type="radio" name={c.id} checked={choices[c.id] === v} onchange={() => (choices[c.id] = v as Choice)} />{name}</span><span class="text">{title}{'\n'}{text.slice(0, 600)}</span></label>
 				{/each}
 			</div>
-			<label class="both"><input type="radio" name={c.id} checked={(choices[c.id] ?? 'both') === 'both'} onchange={() => (choices[c.id] = 'both')} />Keep both, as two notes</label>
+			<label class="both"><input type="radio" name={c.id} checked={(choices[c.id] ?? 'both') === 'both'} onchange={() => (choices[c.id] = 'both')} />{t('Keep both, as two notes')}</label>
 		</fieldset>
 	{/each}
 	{#if error}<p class="error">{error}</p>{/if}
 	<div class="row">
-		{#if nothing}<button class="btn" onclick={onclose}>Close</button>
-		{:else}<button class="btn main" disabled={busy} onclick={apply}>{busy ? 'Importing' : 'Import'}</button><button class="btn" disabled={busy} onclick={onclose}>Cancel</button>{/if}
+		{#if nothing}<button class="btn" onclick={onclose}>{t('Close')}</button>
+		{:else}<button class="btn main" disabled={busy} onclick={apply}>{busy ? t('Importing') : t('Import')}</button><button class="btn" disabled={busy} onclick={onclose}>{t('Cancel')}</button>{/if}
 	</div>
 </div>
 

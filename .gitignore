@@ -1,7 +1,10 @@
 target/
 node_modules/
 dist/
+# deploy/ios.sh makes it again on each Mac.
+app/src-tauri/gen/apple/
 *.apk
+*.ipa
 *.aab
 *.idsig
 *.jks

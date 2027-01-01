@@ -6,6 +6,7 @@
 	import { openUrl } from '@tauri-apps/plugin-opener';
 	import { Editor } from '@tiptap/core';
 	import { onDestroy, onMount, tick } from 'svelte';
+	import { t } from './i18n.svelte';
 	import { kw } from './kw.svelte';
 	import { ALIGN, BULLETS, COLORS, FONTS, LINES, NUMBERS, addPictures, block, clear, extensions, firstCursor, indent, listLook, sizeOf, style, toDoc, toSaved, webAddress, type Saved } from './rich';
 
@@ -33,7 +34,7 @@
 			content: toDoc(start, fallback),
 			editable: !readonly,
 			editorProps: {
-				attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Text', autocapitalize: 'sentences', class: 'doc' },
+				attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-label': t('Text'), autocapitalize: 'sentences', class: 'doc' },
 				handleDOMEvents: { mouseup: () => (setTimeout(applyPaint), false) },
 				handlePaste: (_, event) => {
 					const d = event.clipboardData;
@@ -93,7 +94,7 @@
 	function insert(list?: FileList | null, at?: number) {
 		const found = [...(list ?? [])].filter((f) => f.type.startsWith('image/'));
 		if (!e || readonly || !found.length) return false;
-		void addPictures(e, found, at).then((wrong) => wrong && kw.say(wrong, { bad: true }));
+		void addPictures(e, found, at).then((wrong) => wrong && kw.say(t(wrong), { bad: true }));
 		return true;
 	}
 
@@ -184,10 +185,10 @@
 <svelte:window onpointerdown={(event) => { if (panel && !(event.target as HTMLElement).closest('.menu, [aria-haspopup]')) panel = null; }} onresize={() => { if (panel?.name !== 'link') panel = null; }} />
 
 {#snippet tool(Icon: typeof Bold, label: string, run: () => unknown, pressed?: boolean, off = false)}
-	<button class="tool" aria-label={label} title={label} aria-pressed={pressed} disabled={off} onclick={run}><Icon size={18} strokeWidth={1.75} /></button>
+	<button class="tool" aria-label={t(label)} title={t(label)} aria-pressed={pressed} disabled={off} onclick={run}><Icon size={18} strokeWidth={1.75} /></button>
 {/snippet}
 {#snippet opens(name: Panel, label: string, Icon: typeof Bold, swatch?: string)}
-	<button class="tool" aria-label={label} title={label} aria-haspopup="true" aria-expanded={panel?.name === name} onclick={(ev) => toggle(name, ev)}>
+	<button class="tool" aria-label={t(label)} title={t(label)} aria-haspopup="true" aria-expanded={panel?.name === name} onclick={(ev) => toggle(name, ev)}>
 		<Icon size={18} strokeWidth={1.75} />{#if swatch !== undefined}<i class="swatch" style:background={swatch}></i>{/if}
 	</button>
 {/snippet}
@@ -196,16 +197,16 @@
 <div class="text" onkeydown={keys}>
 	{#if !readonly && e && now}
 		<!-- svelte-ignore a11y_interactive_supports_focus -->
-		<div class="tools" role="toolbar" aria-label="Format" onmousedown={hold}>
+		<div class="tools" role="toolbar" aria-label={t('Format')} onmousedown={hold}>
 			{@render tool(Undo2, 'Undo (Ctrl Z)', () => e?.chain().focus().undo().run(), undefined, !now.undo)}
 			{@render tool(Redo2, 'Redo (Ctrl Y)', () => e?.chain().focus().redo().run(), undefined, !now.redo)}
 			{@render tool(PaintRoller, 'Copy the format, then select the text that gets it', copyPaint, !!paint)}
 			<hr />
-			<button class="tool wide" aria-label="Style: {BLOCKS[now.kind]}" aria-haspopup="true" aria-expanded={panel?.name === 'style'} onclick={(ev) => toggle('style', ev)}><span>{BLOCKS[now.kind]}</span><ChevronDown size={14} /></button>
-			<button class="tool wide" aria-label="Font: {now.font || 'Figtree'}" aria-haspopup="true" aria-expanded={panel?.name === 'font'} onclick={(ev) => toggle('font', ev)}><span>{now.font || 'Figtree'}</span><ChevronDown size={14} /></button>
+			<button class="tool wide" aria-label={t('Style: {name}', { name: t(BLOCKS[now.kind]) })} aria-haspopup="true" aria-expanded={panel?.name === 'style'} onclick={(ev) => toggle('style', ev)}><span>{t(BLOCKS[now.kind])}</span><ChevronDown size={14} /></button>
+			<button class="tool wide" aria-label={t('Font: {name}', { name: now.font || 'Figtree' })} aria-haspopup="true" aria-expanded={panel?.name === 'font'} onclick={(ev) => toggle('font', ev)}><span>{now.font || 'Figtree'}</span><ChevronDown size={14} /></button>
 			<hr />
 			{@render tool(Minus, 'Smaller text (Ctrl Shift ,)', () => e && style(e, { size: now!.size - 1 }))}
-			<input class="size" inputmode="numeric" aria-label="Font size" value={now.size} onchange={(ev) => { const n = parseInt(ev.currentTarget.value); if (e && n) style(e, { size: n }); ev.currentTarget.value = String(now?.size); }} />
+			<input class="size" inputmode="numeric" aria-label={t('Font size')} value={now.size} onchange={(ev) => { const n = parseInt(ev.currentTarget.value); if (e && n) style(e, { size: n }); ev.currentTarget.value = String(now?.size); }} />
 			{@render tool(Plus, 'Bigger text (Ctrl Shift .)', () => e && style(e, { size: now!.size + 1 }))}
 			<hr />
 			{@render tool(Bold, 'Bold (Ctrl B)', () => e?.chain().focus().toggleBold().run(), now.on('bold'))}
@@ -215,7 +216,7 @@
 			{@render opens('color', 'Text color', Baseline, now.color ? `var(--t-${now.color})` : 'var(--ink)')}
 			{@render opens('mark', 'Highlight color', Highlighter, now.mark ? `var(--h-${now.mark})` : 'transparent')}
 			<hr />
-			<button class="tool" data-link aria-label="Link (Ctrl K)" title="Link (Ctrl K)" aria-haspopup="true" aria-pressed={now.on('link')} onclick={() => (panel?.name === 'link' ? (panel = null) : openLink())}><Link size={18} strokeWidth={1.75} /></button>
+			<button class="tool" data-link aria-label={t('Link (Ctrl K)')} title={t('Link (Ctrl K)')} aria-haspopup="true" aria-pressed={now.on('link')} onclick={() => (panel?.name === 'link' ? (panel = null) : openLink())}><Link size={18} strokeWidth={1.75} /></button>
 			{@render tool(ImagePlus, 'Picture', () => files.click())}
 			{@render opens('align', 'Align', Align)}
 			{@render opens('line', 'Line spacing', UnfoldVertical)}
@@ -239,7 +240,7 @@
 	{#if panel && now}
 		<div class="menu" bind:this={menu} style={panel.css} onmousedown={hold}>
 			{#if panel.name === 'style'}
-				{#each BLOCKS as b, i (b)}<button class="item" aria-pressed={now.kind === i} onclick={() => setKind(i)}><span class="k{i}">{b}</span></button>{/each}
+				{#each BLOCKS as b, i (b)}<button class="item" aria-pressed={now.kind === i} onclick={() => setKind(i)}><span class="k{i}">{t(b)}</span></button>{/each}
 			{:else if panel.name === 'font'}
 				<div class="long">
 					<button class="item" aria-pressed={!now.font} onclick={() => run((e) => style(e, { font: null }))}>Figtree</button>
@@ -248,27 +249,27 @@
 			{:else if panel.name === 'color' || panel.name === 'mark'}
 				{const kind = $derived(panel.name)}
 				<div class="grid">
-					{#each COLORS as c (c)}<button class="dot" aria-label={c} title={c} aria-pressed={now[kind] === c} style:background="var(--{kind === 'color' ? 't' : 'h'}-{c})" onclick={() => run((e) => style(e, { [kind]: c }))}></button>{/each}
+					{#each COLORS as c (c)}<button class="dot" aria-label={t(c)} title={t(c)} aria-pressed={now[kind] === c} style:background="var(--{kind === 'color' ? 't' : 'h'}-{c})" onclick={() => run((e) => style(e, { [kind]: c }))}></button>{/each}
 				</div>
-				<button class="item" onclick={() => run((e) => style(e, { [kind]: null }))}>{kind === 'color' ? 'Normal color' : 'No highlight'}</button>
+				<button class="item" onclick={() => run((e) => style(e, { [kind]: null }))}>{kind === 'color' ? t('Normal color') : t('No highlight')}</button>
 			{:else if panel.name === 'align'}
-				<div class="line">{#each ALIGN as a (a)}{const Icon = $derived(aligns[a as keyof typeof aligns])}<button class="tool" aria-label="Align: {a}" title={a} aria-pressed={now.align === a} onclick={() => run((e) => block(e, { align: a }))}><Icon size={18} strokeWidth={1.75} /></button>{/each}</div>
+				<div class="line">{#each ALIGN as a (a)}{const Icon = $derived(aligns[a as keyof typeof aligns])}<button class="tool" aria-label={t('Align: {name}', { name: t(a) })} title={t(a)} aria-pressed={now.align === a} onclick={() => run((e) => block(e, { align: a }))}><Icon size={18} strokeWidth={1.75} /></button>{/each}</div>
 			{:else if panel.name === 'line'}
-				<button class="item" aria-pressed={!now.line} onclick={() => run((e) => block(e, { line: null }))}>Normal</button>
-				{#each LINES as l (l)}<button class="item" aria-pressed={now.line === l} onclick={() => run((e) => block(e, { line: l }))}>{{ 1: 'Single', 2: 'Double' }[l] ?? l}</button>{/each}
+				<button class="item" aria-pressed={!now.line} onclick={() => run((e) => block(e, { line: null }))}>{t('Normal')}</button>
+				{#each LINES as l (l)}<button class="item" aria-pressed={now.line === l} onclick={() => run((e) => block(e, { line: l }))}>{{ 1: t('Single'), 2: t('Double') }[l] ?? l}</button>{/each}
 			{:else if panel.name === 'numbers'}
 				{#each Object.entries(NUMBERS) as [k, sample] (k)}<button class="item" onclick={() => run((e) => listLook(e, 'orderedList', k))}>{sample}</button>{/each}
 			{:else if panel.name === 'bullets'}
-				{#each Object.entries(BULLETS) as [k, sample] (k)}<button class="item spaced" aria-label={k} onclick={() => run((e) => listLook(e, 'bulletList', k))}>{sample}</button>{/each}
+				{#each Object.entries(BULLETS) as [k, sample] (k)}<button class="item spaced" aria-label={t(k)} onclick={() => run((e) => listLook(e, 'bulletList', k))}>{sample}</button>{/each}
 			{:else}
 				<form class="link" onsubmit={saveLink}>
-					<input class="field" bind:value={href} aria-label="Address" placeholder="Paste or type an address" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" oninput={() => (badLink = false)} />
-					{#if badLink}<p class="error small">Write a web or mail address, like example.com</p>{/if}
+					<input class="field" bind:value={href} aria-label={t('Address')} placeholder={t('Paste or type an address')} autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" oninput={() => (badLink = false)} />
+					{#if badLink}<p class="error small">{t('Write a web or mail address, like example.com')}</p>{/if}
 					<div class="line">
-						<button class="btn main">Apply</button>
+						<button class="btn main">{t('Apply')}</button>
 						{#if now.on('link')}
-							<button type="button" class="btn" onclick={() => visit(href)}>Open</button>
-							<button type="button" class="btn" onclick={() => run((e) => e.chain().focus().extendMarkRange('link').unsetLink().run())}>Remove</button>
+							<button type="button" class="btn" onclick={() => visit(href)}>{t('Open')}</button>
+							<button type="button" class="btn" onclick={() => run((e) => e.chain().focus().extendMarkRange('link').unsetLink().run())}>{t('Remove')}</button>
 						{/if}
 					</div>
 				</form>

@@ -96,7 +96,7 @@ kw help
 |---|---|
 | Notes | `~/.local/share/kw/kw.db` (SQLite) |
 | Backups, one before each import | `~/.local/share/kw/backups/` |
-| AI key | KWallet, or the Android Keystore |
+| AI key | KWallet, the Android Keystore or the iOS Keychain |
 
 ```
 src/kw-core     notes, labels, search, merge, Excel, sync, Ask
@@ -138,6 +138,17 @@ cd app && pnpm tauri android build --apk --split-per-abi --target aarch64
 ```
 
 To sign with your own key, write `app/src-tauri/gen/android/keystore.properties` (git ignores it) with `storeFile`, `password` and `keyAlias`. Keep that key. Android only accepts an update that has the same one.
+
+### iPhone
+
+Needs a Mac with Xcode 26 or newer, Homebrew, rustup, Node and pnpm, and your Apple ID in the settings of Xcode. Then:
+
+```sh
+deploy/ios.sh            # build and start it on the iPhone at the cable
+deploy/ios.sh --store    # build the .ipa for TestFlight (needs the paid Apple Developer Program)
+```
+
+Give the PC a fixed address in your router. On an iPhone, KW cannot search for a PC that got a new one: Apple only allows that with a special permission.
 
 ### Release
 

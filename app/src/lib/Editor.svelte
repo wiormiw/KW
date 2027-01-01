@@ -2,6 +2,7 @@
 	import { ArrowLeft, Pin, RotateCcw, Trash2, X } from '@lucide/svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import { api, type Note } from './api';
+	import { t, told } from './i18n.svelte';
 	import { kw } from './kw.svelte';
 	import { Saver, type Fields, type SaveState } from './saver';
 	import type Text from './Text.svelte';
@@ -37,7 +38,7 @@
 				kw.changed();
 			}
 		};
-		return new Saver(backend, id, fields, (s, e) => ((status = s), (error = e ?? '')));
+		return new Saver(backend, id, fields, (s, e) => ((status = s), (error = e ? told(e) : '')));
 	}
 
 	async function refresh() {
@@ -56,7 +57,7 @@
 		kw.flush = async () => (await saver.flush(), status !== "failed");
 		kw.refreshEditor = () => void refresh();
 		if (start === 'new') return titleBox?.focus();
-		const n = await api.note(start).catch((e) => ((error = String(e)), null));
+		const n = await api.note(start).catch((e) => ((error = told(e)), null));
 		if (!n) return (gone = true);
 		saver = make(n.id, from(n));
 		f = from(n);
@@ -70,7 +71,7 @@
 		kw.flush = async () => true;
 		kw.refreshEditor = () => {};
 		void mine.flush().then(() => {
-			if (mine.dirty && mine.id) kw.say('The last change was not saved', { bad: true, action: 'Try again', run: () => void mine.flush() });
+			if (mine.dirty && mine.id) kw.say(t('The last change was not saved'), { bad: true, action: t('Try again'), run: () => void mine.flush() });
 			// A note without any text is not a note.
 			else if (mine.id && mine.blank && !deleted && !gone) void api.setDeleted(mine.id, true).then(() => kw.changed());
 		});
@@ -105,36 +106,36 @@
 	}
 </script>
 
-<section class="editor" aria-label="Note">
+<section class="editor" aria-label={t('Note')}>
 	<header>
-		<button class="icon back" aria-label="Back to the list" onclick={() => history.back()}><ArrowLeft size={20} strokeWidth={1.5} /></button>
+		<button class="icon back" aria-label={t('Back to the list')} onclick={() => history.back()}><ArrowLeft size={20} strokeWidth={1.5} /></button>
 		{#if ready && deleted}
-			<span class="quiet grow">In the trash</span>
-			<button class="btn" onclick={bringBack}><RotateCcw size={16} strokeWidth={1.5} />Put back</button>
+			<span class="quiet grow">{t('In the trash')}</span>
+			<button class="btn" onclick={bringBack}><RotateCcw size={16} strokeWidth={1.5} />{t('Put back')}</button>
 		{:else if ready}
-			<select class="label" value={f.label_id && label ? f.label_id : ''} onchange={(e) => set({ label_id: e.currentTarget.value })} aria-label="Label">
-				<option value="">No label</option>
+			<select class="label" value={f.label_id && label ? f.label_id : ''} onchange={(e) => set({ label_id: e.currentTarget.value })} aria-label={t('Label')}>
+				<option value="">{t('No label')}</option>
 				{#each kw.labels as l (l.id)}<option value={l.id}>{l.name}</option>{/each}
 			</select>
 			{#if label?.checkable || f.due}
 				<span class={['due', { empty: !f.due }]}>
-					<label><span>{f.due ? 'Due' : 'Due date'}</span><input type="date" aria-label="Due date" min="1900-01-01" max="9999-12-31" value={f.due} onclick={pick} onchange={(e) => set({ due: e.currentTarget.value })} /></label>
-					{#if f.due}<button class="icon" aria-label="Remove the due date" onclick={() => set({ due: '' })}><X size={16} strokeWidth={1.5} /></button>{/if}
+					<label><span>{f.due ? t('Due') : t('Due date')}</span><input type="date" aria-label={t('Due date')} min="1900-01-01" max="9999-12-31" value={f.due} onclick={pick} onchange={(e) => set({ due: e.currentTarget.value })} /></label>
+					{#if f.due}<button class="icon" aria-label={t('Remove the due date')} onclick={() => set({ due: '' })}><X size={16} strokeWidth={1.5} /></button>{/if}
 				</span>
 			{/if}
 			<span class={['grow state small', { error: status === 'failed' }]} role="status" title={error}>
-				{#if status === 'failed'}Not saved <button class="again" onclick={() => saver.flush()}>Try again</button>{:else if status === 'waiting'}Saving{/if}
+				{#if status === 'failed'}{t('Not saved')} <button class="again" onclick={() => saver.flush()}>{t('Try again')}</button>{:else if status === 'waiting'}{t('Saving')}{/if}
 			</span>
-			<button class="icon" aria-label="Pin to the top" title="Pin to the top" aria-pressed={f.pinned} onclick={() => set({ pinned: !f.pinned })}><Pin size={18} strokeWidth={1.5} /></button>
-			<button class="icon" aria-label="Move to trash" title="Move to trash" onclick={remove}><Trash2 size={18} strokeWidth={1.5} /></button>
+			<button class="icon" aria-label={t('Pin to the top')} title={t('Pin to the top')} aria-pressed={f.pinned} onclick={() => set({ pinned: !f.pinned })}><Pin size={18} strokeWidth={1.5} /></button>
+			<button class="icon" aria-label={t('Move to trash')} title={t('Move to trash')} onclick={remove}><Trash2 size={18} strokeWidth={1.5} /></button>
 		{/if}
 	</header>
 	{#if gone}
-		<p class="missing quiet">{error || 'This note is not here any more.'}</p>
+		<p class="missing quiet">{error || t('This note is not here any more.')}</p>
 	{:else if ready}
 		<div class="title">
-			{#if label?.checkable && !deleted}<Tick done={f.done} label="Done" onchange={(done) => set({ done })} />{/if}
-			<input bind:this={titleBox} value={f.title} oninput={(e) => set({ title: e.currentTarget.value })} onkeydown={enter} maxlength="500" placeholder="Title" aria-label="Title" readonly={deleted} enterkeyhint="next" autocapitalize="sentences" />
+			{#if label?.checkable && !deleted}<Tick done={f.done} label={t('Done')} onchange={(done) => set({ done })} />{/if}
+			<input bind:this={titleBox} value={f.title} oninput={(e) => set({ title: e.currentTarget.value })} onkeydown={enter} maxlength="500" placeholder={t('Title')} aria-label={t('Title')} readonly={deleted} enterkeyhint="next" autocapitalize="sentences" />
 		</div>
 		{#if status === 'failed' && error}<p class="missing error small">{error}</p>{/if}
 		{#await import('./Text.svelte') then { default: Text }}

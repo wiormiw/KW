@@ -6,6 +6,7 @@
 	import Ask from './lib/Ask.svelte';
 	import Garden from './lib/Garden.svelte';
 	import Editor from './lib/Editor.svelte';
+	import { t } from './lib/i18n.svelte';
 	import { kw } from './lib/kw.svelte';
 	import Labels from './lib/Labels.svelte';
 	import List from './lib/List.svelte';
@@ -28,7 +29,7 @@
 		void w.onCloseRequested(async (e) => {
 			if (await kw.flush()) return;
 			e.preventDefault();
-			kw.say('The open note is not saved. Copy its text before you close KW.', { bad: true, action: 'Close anyway', run: () => void w.destroy() });
+			kw.say(t('The open note is not saved. Copy its text before you close KW.'), { bad: true, action: t('Close anyway'), run: () => void w.destroy() });
 		}).catch(() => {});
 		// Android can stop an app in the background without a word.
 		document.addEventListener('visibilitychange', () => (document.hidden ? void kw.flush() : kw.syncSoon(0)));
@@ -58,7 +59,7 @@
 	{#if split}
 		<List />
 		{#if kw.route.note}{#key kw.editor}<Editor />{/key}
-		{:else}<div class="idle">{#if kw.loaded}<Garden big />{/if}<p class="quiet">Choose a note, or press Ctrl N to write one</p></div>{/if}
+		{:else}<div class="idle">{#if kw.loaded}<Garden big />{/if}<p class="quiet">{t('Choose a note, or press Ctrl N to write one')}</p></div>{/if}
 	{:else}
 		<main class="page">
 			{#if kw.route.place === 'ask'}<Ask />{:else if kw.route.place === 'labels'}<Labels />{:else}<Settings />{/if}

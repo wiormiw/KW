@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSCameraUsageDescription</key>
+	<string>KW uses the camera only to scan the pairing code on your PC.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>KW syncs your notes directly with your PC in your home network.</string>
+</dict>
+</plist>

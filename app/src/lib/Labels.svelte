@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ArrowDown, ArrowUp, Plus } from '@lucide/svelte';
 	import { api, type Label } from './api';
+	import { t, told } from './i18n.svelte';
 	import { kw } from './kw.svelte';
 	import Leaf from './Leaf.svelte';
 
@@ -24,7 +25,7 @@
 			form = null;
 			kw.changed();
 		} catch (e) {
-			error = String(e);
+			error = told(e);
 		}
 	}
 	function move(i: number, by: number) {
@@ -34,30 +35,30 @@
 	}
 </script>
 
-<div class="head"><h1>Labels</h1><button class="btn main" onclick={add}><Plus size={18} strokeWidth={2} />New label</button></div>
+<div class="head"><h1>{t('Labels')}</h1><button class="btn main" onclick={add}><Plus size={18} strokeWidth={2} />{t('New label')}</button></div>
 
 {#snippet editor(f: Form)}
 	<form onsubmit={(e) => (e.preventDefault(), run(() => api.saveLabel(f)))}>
-		<label>Name<input class="field" bind:value={f.name} maxlength="40" {@attach focus} /></label>
-		<label>Description<textarea class="field" bind:value={f.description} maxlength="500" placeholder="What belongs here?"></textarea></label>
-		<label>Other words<input class="field" bind:value={f.words} maxlength="300" placeholder="recipe, resep, things to cook" autocapitalize="off" autocomplete="off" /><span class="small quiet hint">Ask also understands these as {f.name.trim() || 'this label'}. Put commas between them</span></label>
+		<label>{t('Name')}<input class="field" bind:value={f.name} maxlength="40" {@attach focus} /></label>
+		<label>{t('Description')}<textarea class="field" bind:value={f.description} maxlength="500" placeholder={t('What belongs here?')}></textarea></label>
+		<label>{t('Other words')}<input class="field" bind:value={f.words} maxlength="300" placeholder={t('recipe, resep, things to cook')} autocapitalize="off" autocomplete="off" /><span class="small quiet hint">{t('Ask also understands these as {name}. Put commas between them', { name: f.name.trim() || t('this label') })}</span></label>
 		<fieldset>
-			<legend>Color</legend>
+			<legend>{t('Color')}</legend>
 			{#each colors as [name, c] (c)}
-				<label class="swatch" title={name}><input class="sr" type="radio" name="color" value={c} checked={f.color === c} onchange={() => (f.color = c)} /><span style:background={c}></span><span class="sr">{name}</span></label>
+				<label class="swatch" title={t(name)}><input class="sr" type="radio" name="color" value={c} checked={f.color === c} onchange={() => (f.color = c)} /><span style:background={c}></span><span class="sr">{t(name)}</span></label>
 			{/each}
-			<label class="own">Your own<input type="color" bind:value={f.color} /></label>
+			<label class="own">{t('Your own')}<input type="color" bind:value={f.color} /></label>
 		</fieldset>
-		<label class="check"><input type="checkbox" bind:checked={f.checkable} /><span>Things to finish<span class="small quiet">Notes get a flower to tick and a due date</span></span></label>
+		<label class="check"><input type="checkbox" bind:checked={f.checkable} /><span>{t('Things to finish')}<span class="small quiet">{t('Notes get a flower to tick and a due date')}</span></span></label>
 		{#if error}<p class="error">{error}</p>{/if}
 		{#if removing}
 			{const n = $derived(kw.count(f.id)?.total ?? 0)}
 			<div class="remove">
-				{#if n}<label>Its {n} {n === 1 ? 'note goes' : 'notes go'} to<select class="field" bind:value={moveTo}><option value="">No label</option>{#each kw.labels.filter((l) => l.id !== f.id) as l (l.id)}<option value={l.id}>{l.name}</option>{/each}</select></label>{/if}
-				<div class="row"><button type="button" class="btn bad" onclick={() => run(() => api.deleteLabel(f.id!, moveTo || null))}>Delete {f.name}</button><button type="button" class="btn" onclick={() => (removing = false)}>Keep it</button></div>
+				{#if n}<label>{t(n === 1 ? 'Its {n} note goes to' : 'Its {n} notes go to', { n })}<select class="field" bind:value={moveTo}><option value="">{t('No label')}</option>{#each kw.labels.filter((l) => l.id !== f.id) as l (l.id)}<option value={l.id}>{l.name}</option>{/each}</select></label>{/if}
+				<div class="row"><button type="button" class="btn bad" onclick={() => run(() => api.deleteLabel(f.id!, moveTo || null))}>{t('Delete {name}', { name: f.name })}</button><button type="button" class="btn" onclick={() => (removing = false)}>{t('Keep it')}</button></div>
 			</div>
 		{:else}
-			<div class="row"><button class="btn main">Save</button><button type="button" class="btn" onclick={() => (form = null)}>Cancel</button>{#if f.id && !builtIn(f.id)}<button type="button" class="btn bad end" onclick={() => (removing = true)}>Delete</button>{/if}</div>
+			<div class="row"><button class="btn main">{t('Save')}</button><button type="button" class="btn" onclick={() => (form = null)}>{t('Cancel')}</button>{#if f.id && !builtIn(f.id)}<button type="button" class="btn bad end" onclick={() => (removing = true)}>{t('Delete')}</button>{/if}</div>
 		{/if}
 	</form>
 {/snippet}
@@ -70,10 +71,10 @@
 			{#if form?.id === l.id}{@render editor(form)}{:else}
 				<div class="line">
 					<button class="open" onclick={() => edit(l)}>
-						<Leaf color={l.color} /><span class="words"><span class="name">{l.name}</span><span class="small quiet">{l.description || 'No description'}</span></span>
+						<Leaf color={l.color} /><span class="words"><span class="name">{l.name}</span><span class="small quiet">{l.description || t('No description')}</span></span>
 					</button>
-					<button class="icon" aria-label="Move {l.name} up" disabled={i === 0} onclick={() => move(i, -1)}><ArrowUp size={18} strokeWidth={1.5} /></button>
-					<button class="icon" aria-label="Move {l.name} down" disabled={i === kw.labels.length - 1} onclick={() => move(i, 1)}><ArrowDown size={18} strokeWidth={1.5} /></button>
+					<button class="icon" aria-label={t('Move {name} up', { name: l.name })} disabled={i === 0} onclick={() => move(i, -1)}><ArrowUp size={18} strokeWidth={1.5} /></button>
+					<button class="icon" aria-label={t('Move {name} down', { name: l.name })} disabled={i === kw.labels.length - 1} onclick={() => move(i, 1)}><ArrowDown size={18} strokeWidth={1.5} /></button>
 				</div>
 			{/if}
 		</li>
