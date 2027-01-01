@@ -158,11 +158,9 @@ pub fn export(store: &mut Store, only: Option<&[String]>) -> Result<Vec<u8>> {
     }
 
     let sheet = book.add_worksheet().set_name(LABELS)?.set_hidden(true);
-    let mut r = 0;
-    for l in labels.iter().filter(|l| wanted(Some(&l.id))) {
+    for (r, l) in (0u32..).zip(labels.iter().filter(|l| wanted(Some(&l.id)))) {
         sheet.write_string(r, 0, names.iter().find(|n| n.1 == Some(l.id.as_str())).map_or("", |n| &n.0))?;
         sheet.write_string(r, 1, to_json(l)?)?;
-        r += 1;
     }
     let sheet = book.add_worksheet().set_name(DELETED)?.set_hidden(true);
     for (r, n) in notes.iter().filter(|n| n.deleted && wanted(n.label_id.as_deref())).enumerate() {

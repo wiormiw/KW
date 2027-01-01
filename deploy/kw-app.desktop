@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=KW
+Comment=Your notes, on your own devices
+Exec=kw-app
+Icon=dev.wiormiw.kw
+Terminal=false
+Categories=Utility;
+Keywords=notes;tasks;goals;catatan;tugas;
+Actions=new;
+
+[Desktop Action new]
+Name=New note
+Exec=kw-app --new

@@ -1,0 +1,14 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Id": "dev.wiormiw.kw",
+    "Name": "KW",
+    "Description": "Your open tasks, and a quick note",
+    "Icon": "dev.wiormiw.kw",
+    "Category": "Utilities",
+    "Authors": [{ "Name": "wiormiw" }],
+    "Version": "0.1.0",
+    "Website": "https://github.com/wiormiw/KW"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

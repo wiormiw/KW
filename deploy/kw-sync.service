@@ -1,0 +1,17 @@
+[Unit]
+Description=KW sync over the home network
+After=network.target
+
+[Service]
+ExecStart=%h/.local/bin/kw serve
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/.local/share/kw
+PrivateTmp=yes
+MemoryMax=512M
+
+[Install]
+WantedBy=default.target

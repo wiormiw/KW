@@ -1,0 +1,67 @@
+# What was decided, and why
+
+"(Owner)" marks what the owner asked for. Everything else was the builder's call and is open to change.
+
+## The big ones
+
+| Decision | Why | What it costs |
+|---|---|---|
+| **Rust everywhere. No ASP.NET Core, no MAUI.** | The owner wants one thing: fast and snappy. (Owner) The phone must work without the PC, so search, Excel, merge and sync must run on the phone. A C# service on the PC would mean writing them two times. MAUI also has no stable Linux desktop. | `CSharp-Tips` does not apply. `Rust-Systems-Tips` is used in its place. |
+| **No server.** The logic and SQLite are inside each app. | The phone works when the laptop is off, and the other way round. | Two devices have two databases, so they need a merge. |
+| **Tauri 2 with Svelte 5** for KDE and Android | One user interface for both. The Android web view gives autocorrect, swipe typing, text handles and screen readers, which Rust toolkits that draw their own text only have in part. | A web view opens a little slower than native views. See the numbers in the README. |
+| **Two ways to move notes: Wi-Fi sync and Excel.** No cloud. (Owner) | Sync is for each day. Excel is for backup, for editing in bulk, and for when the devices cannot reach each other. | |
+
+## Structure
+
+It follows `PokemonInHome` where that fits: layers that depend in one direction, clients beside the source, `deploy/`, `docs/`, rules tested without a screen.
+
+| PokemonInHome | KW |
+|---|---|
+| `Domain`, `Application`, `Infrastructure` | modules of one crate, `src/kw-core`. One database and one user do not need three crates. |
+| `Api` | `app/src-tauri`, a thin layer of commands, and `src/kw-cli` |
+| `client/` and `mobile/` | `app/`, one client for both |
+
+## How a merge works
+
+- Each record has a revision, which is a hash, and a list of the revisions that it replaced. So "newer" does not depend on the clocks of two devices.
+- If both sides changed **different fields**, for example a tick here and text there, both changes stay.
+- If both sides changed **the text**, the later one keeps the note and the other one becomes a new note, "(other version)". Nothing that somebody typed is lost. Both devices make the same copy, so it does not come two times.
+- An edit is stronger than a delete.
+- A test lets three devices change, delete and sync in a random order, with 60 different starts, and checks that all are equal at the end.
+- Excel uses the same merge. Only there, KW asks: this one, that one, or both.
+
+## Excel
+
+- One sheet for each label. Hidden columns have the id and the history. That is how an edited row finds its note again, and why the same file can be imported many times.
+- A missing row does **not** delete a note, because a file can have only some labels.
+- Files made by hand work. They need a `Title` or a `Note` column. The sheet name becomes the label.
+- A cell holds 32,767 characters. Longer notes continue in hidden columns.
+- Text that starts with `=` stays text and never becomes a formula.
+- KW makes a backup of the database before each import, and keeps ten, in `backups/` beside it.
+- The text of deleted notes is not in the file.
+
+## Sync
+
+- The PC shows a QR code with a random 256-bit key. Both devices then use the Noise protocol with that key. Without it, another device in the same Wi-Fi learns nothing.
+- The port (47800) is only open when a phone is paired, or for ten minutes while a code is valid.
+- When the router gives the PC a new address, the phone asks the network where it is.
+- `kw-sync.service` (systemd, for the user) listens, so the phone can sync while the window is closed.
+
+## Ask
+
+- It works without AI. It understands labels, years, months, "next week", "overdue", "done", and the same in Indonesian. This is plain code and search, not embeddings: the question is short, the notes are few, and it answers at once.
+- When nothing fits, it shows all notes of the label and says that it does. (Owner)
+- A provider is optional and speaks the OpenAI format, so Ollama (local and free), OpenRouter, Gemini and Groq work. (Owner) Notes go out only when the button is pressed.
+- The key goes into KWallet or the Android Keystore. (Owner: not in the app config.) If there is no password store, it stays in memory until KW closes, and KW says so.
+- A key never goes over plain `http://`, except to this device or the home network.
+
+## Look
+
+- The colors come from the sprites of Meganium in Gold, Silver and Crystal: leaf `#6BC618`, petal `#E76329` (Gold, Silver) in the light theme, and the magenta of Crystal in the dark theme, lighter so that it can be seen. (Owner: Meganium.)
+- Surfaces are almost grey. Green marks the action and the selection. The petals appear in one place only: a finished task opens as a flower.
+- No image of a Pokémon is in the app.
+- Rules from `/hallmark`, `/impeccable` and `/unslop`: no dialogs for small things, undo in place of "are you sure?", one typeface, each control has all its states, both themes meet 4.5:1 for text.
+
+## Not built
+
+Markdown, pictures in notes, reminders, encryption of the database file, iOS and Windows. Nobody asked for them yet.
